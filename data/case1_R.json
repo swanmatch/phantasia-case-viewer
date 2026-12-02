@@ -12,7 +12,7 @@
  },
  "bottom": {
   "solids": 1,
-  "volume_cm3": 481.6,
+  "volume_cm3": 481.5,
   "bbox": [
    175.4,
    202.1,
@@ -91,6 +91,9 @@
   "plate_0": 14.61,
   "plate_1": 14.61,
   "plate_2": 14.61,
+  "plate_narrow_0": 14.6,
+  "plate_narrow_1": null,
+  "plate_narrow_2": 14.6,
   "pcb_bare": 9.21
  },
  "feet": [
@@ -114,5 +117,182 @@
  "desk_footprint": [
   162.1,
   190.6
- ]
+ ],
+ "cable_length": {
+  "6P": 60.7,
+  "4P": 94.7
+ },
+ "cable_check": {
+  "cables x top": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.34,
+   "at": [
+    80.8,
+    55.3,
+    11.4
+   ]
+  },
+  "plugs x top": {
+   "overlap_mm3": 0,
+   "gap_mm": 2.03,
+   "at": [
+    81.1,
+    33.2,
+    6.2
+   ]
+  },
+  "cables x bottom": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.11,
+   "at": [
+    66.5,
+    77.0,
+    3.1
+   ]
+  },
+  "plugs x bottom": {
+   "overlap_mm3": 0,
+   "gap_mm": 1.25,
+   "at": [
+    83.0,
+    33.3,
+    4.2
+   ]
+  },
+  "cables x pcb": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.35,
+   "at": [
+    79.5,
+    99.5,
+    6.6
+   ]
+  },
+  "plugs x pcb": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.15,
+   "at": [
+    83.0,
+    33.2,
+    6.8
+   ]
+  },
+  "cables x pcb_parts": {
+   "overlap_mm3": 0,
+   "gap_mm": 1.46,
+   "at": [
+    81.7,
+    37.0,
+    6.0
+   ]
+  },
+  "cables x touch": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.4,
+   "at": [
+    70.8,
+    83.0,
+    16.1
+   ]
+  },
+  "plugs x touch": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.15,
+   "at": [
+    74.6,
+    84.0,
+    16.4
+   ]
+  },
+  "cables x touch_parts": {
+   "overlap_mm3": 0,
+   "gap_mm": 2.15,
+   "at": [
+    71.4,
+    83.9,
+    15.3
+   ]
+  },
+  "cables x conn": {
+   "overlap_mm3": 0,
+   "gap_mm": 1.19,
+   "at": [
+    75.1,
+    37.7,
+    4.9
+   ]
+  },
+  "plugs x conn": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.24,
+   "at": [
+    72.4,
+    40.7,
+    4.7
+   ]
+  },
+  "cables x conn_parts": {
+   "overlap_mm3": 0,
+   "gap_mm": 1.68,
+   "at": [
+    73.8,
+    37.0,
+    6.6
+   ]
+  },
+  "cables x plate": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.94,
+   "at": [
+    80.7,
+    55.3,
+    11.8
+   ]
+  },
+  "plugs x plate": {
+   "overlap_mm3": 0,
+   "gap_mm": 5.25,
+   "at": [
+    83.0,
+    33.2,
+    6.8
+   ]
+  },
+  "cables x gasket": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.72,
+   "at": [
+    76.7,
+    98.5,
+    4.8
+   ]
+  },
+  "plugs x gasket": {
+   "overlap_mm3": 0,
+   "gap_mm": 0.55,
+   "at": [
+    79.5,
+    102.2,
+    4.3
+   ]
+  },
+  "cables x switches": {
+   "overlap_mm3": 0,
+   "gap_mm": 2.18,
+   "at": [
+    80.5,
+    46.5,
+    12.3
+   ]
+  },
+  "plugs x switches": {
+   "overlap_mm3": 0,
+   "gap_mm": 2.85,
+   "at": [
+    82.0,
+    96.8,
+    6.8
+   ]
+  }
+ }
 }
