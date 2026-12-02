@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Phantasia ケース 3D</title>
-<meta name="description" content="SilverBullet Phantasia のケース v1.2 を 3D で確認するビューア（分解・断面・左右切替・LED の光り方）">
+<meta name="description" content="SilverBullet Phantasia ケースの 3D ビュー">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -22,16 +22,16 @@
   --bg:#15181c; --sheet:#1c2026; --fg:#e4e8ec; --muted:#98a2ad; --line:#323943;
   --accent:#7fa9d8; --accent-soft:#24344a; --view-bg:#22272e; color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.7;
-  padding:28px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
-.wrap{max-width:1080px;margin:0 auto;display:grid;gap:24px}
-header{display:grid;gap:6px}
-.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
-h1{font-size:28px;line-height:1.3;margin:0;font-weight:700;text-wrap:balance}
-p{margin:0;max-width:68ch}
-.lead{color:var(--muted)}
-section{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:20px 22px;display:grid;gap:12px;min-width:0}
-.viewer{position:relative;background:var(--view-bg);border-radius:4px;overflow:hidden;aspect-ratio:16/10;min-height:300px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6;
+  padding:12px max(12px,env(safe-area-inset-right,0px)) 24px max(12px,env(safe-area-inset-left,0px))}
+.wrap{display:grid;gap:12px}
+h1{font-size:18px;line-height:1.3;margin:0;font-weight:700}
+section{background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;min-width:0}
+.viewer{position:relative;background:var(--view-bg);border-radius:4px;overflow:hidden;height:max(320px,calc(100vh - 220px))}
+.fsbtn{position:absolute;top:8px;right:8px;z-index:2}
+section.fs{position:fixed;inset:0;z-index:100;border:0;border-radius:0;display:flex;flex-direction:column;
+  padding:8px max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+section.fs .viewer{flex:1;height:auto;min-height:0}
 .viewer canvas{display:block;width:100%;height:100%;touch-action:none}
 .vmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-mono);font-size:13px;padding:16px;text-align:center}
 .vmsg[hidden]{display:none}
@@ -43,7 +43,6 @@ button.tg[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--
 button.tg:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
 .mono{font-family:var(--f-mono)}
-.hint{font-size:12px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .fact{border-left:3px solid var(--line);padding:2px 0 2px 12px;display:grid;gap:2px;min-width:0}
 .fact b{font-family:var(--f-mono);font-size:20px;font-weight:500}
@@ -55,14 +54,10 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
 </head>
 <body>
 <div class="wrap">
-<header>
-  <div class="eyebrow">SilverBullet Phantasia · Case v1.2</div>
-  <h1>Phantasia ケース 3D ビュー</h1>
-  <p class="lead">トップ／ボトムはアルミ削り出し、レストはアクリル。デッキを手前と外側に傾け、くさび形のボトムに載せる構成です。形状は生成スクリプト <span class="mono">case_design.py</span> の出力（机に置いた姿勢、mm）です。</p>
-</header>
+<h1>Phantasia ケース 3D ビュー</h1>
 
-<section aria-label="3D ビュー">
-  <div class="viewer" id="viewer"><div class="vmsg" id="vmsg">読み込み中…</div></div>
+<section aria-label="3D ビュー" id="stage">
+  <div class="viewer" id="viewer"><div class="vmsg" id="vmsg">読み込み中…</div><button class="tg fsbtn" id="fs" aria-pressed="false">全画面</button></div>
   <div class="controls">
     <div class="group" role="group" aria-label="手"><span class="lbl">手</span>
       <button class="tg" id="hand-R" aria-pressed="true">右</button><button class="tg" id="hand-L" aria-pressed="false">左</button></div>
@@ -94,12 +89,10 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
     <label class="group" for="led-level"><span class="lbl">明るさ</span><input id="led-level" type="range" min="0" max="100" step="1" value="100"><span class="out" id="led-level-out">100%</span></label>
     <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="1"></label>
   </div>
-  <p class="hint">ドラッグで回転、右ドラッグ（2 本指）で移動、ホイール（ピンチ）で拡大。断面の切り口は濃い色で表示します。基板・実装部品・スイッチは KiCad から書き出したモデルで、基板の表裏には KiCad でレンダリングしたアートワーク（銅箔・レジスト・シルク）を貼っています。</p>
 </section>
 
 <section aria-label="LED の電流">
   <div class="grid2" id="ledfacts"></div>
-  <p class="hint">LED は SK6812MINI-E（1 チャンネル 12 mA、待機 1 mA）が片手 31 個（キーの下 22 ＋ レスト 9）。左右の 62 個は USB を挿した側の 1 本（ポリスイッチ 500 mA）から給電するので、LED の合計を 400 mA（回路設計の目安）に収める明るさを「明るさ 100%」にしています。色を変えると上限も変わります（1 色だけなら白の 3 倍まで上げられる）。光の広がりはビューア用の近似です。</p>
 </section>
 
 <section aria-label="寸法と重さ">
@@ -152,7 +145,7 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
     cables:{color:0xe0b040,metalness:0.1,roughness:0.6}
   };
   const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches',cables:'cables'};
-  const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,switches:34,tabgask:41,plate:41,top:60,touch:74,touch_parts:74,caps:88,acrylic:88};
+  const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
@@ -363,10 +356,14 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     LED.setHand(cache[hand].leds);
     bbox=box; applyState(); frame();
   }
+  // fit the visible parts as they stand now (exploded or not)
   function frame(){
-    const c=bbox.getCenter(new THREE.Vector3()), s=bbox.getSize(new THREE.Vector3());
+    const box=new THREE.Box3();
+    for(const k in parts){const p=parts[k]; if(p.grp.visible) box.union(p.g.boundingBox.clone().translate(p.grp.position));}
+    if(box.isEmpty()) box.copy(bbox);
+    const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3());
     controls.target.copy(c);
-    const r=Math.max(s.x,s.z)*1.55;
+    const r=Math.max(s.x,s.z,s.y*1.3)*1.55;
     camera.position.set(c.x+(hand==='R'?0.55:-0.55)*r, c.y+0.95*r, c.z+1.05*r);
     camera.near=1;camera.far=r*20;camera.updateProjectionMatrix();controls.update();
   }
@@ -414,10 +411,10 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     const f=x=>x.toLocaleString('ja-JP'), h=n.deck_corner_heights||[];
     const total=n.top.mass_g+n.bottom.mass_g+n.acrylic.mass_g;
     const items=[
-      [n.top.bbox[0].toFixed(1)+' × '+n.top.bbox[1].toFixed(1)+' mm','外形（平面）。机に接する面は '+n.desk_footprint.map(x=>x.toFixed(1)).join(' × ')+' mm'],
-      [Math.min(...h).toFixed(1)+' → '+Math.max(...h).toFixed(1)+' mm','トップケース上面の高さ（最低 → 最高）'],
-      [f(total)+' g','トップ '+f(n.top.mass_g)+' g ＋ ボトム '+f(n.bottom.mass_g)+' g ＋ アクリル '+f(n.acrylic.mass_g)+' g（片手）'],
-      ['チルト '+n.params.pitch+'° / テント '+n.params.tent+'°','くさびの最大高さ '+n.wedge_max+' mm、側面の逃げ '+n.params.undercut+'°、外周 C'+n.params.top_chamfer]
+      [n.top.bbox[0].toFixed(1)+' × '+n.top.bbox[1].toFixed(1)+' mm','外形'],
+      [Math.min(...h).toFixed(1)+' → '+Math.max(...h).toFixed(1)+' mm','高さ'],
+      [f(total)+' g','重さ（片手）'],
+      ['チルト '+n.params.pitch+'° / テント '+n.params.tent+'°','角度']
     ];
     const el=document.getElementById('facts'); el.textContent='';
     for(const [b,s] of items){const d=document.createElement('div');d.className='fact';
@@ -456,6 +453,16 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
   document.getElementById('explode').addEventListener('input',applyState);
   document.getElementById('cutpos').addEventListener('input',applyState);
   document.getElementById('reset').addEventListener('click',()=>{if(bbox)frame();});
+  // full screen: the Fullscreen API where there is one, a fixed overlay otherwise (iPhone Safari)
+  const stage=document.getElementById('stage'), fsBtn=document.getElementById('fs');
+  const setFs=on=>{stage.classList.toggle('fs',on);press(fsBtn,on);fsBtn.textContent=on?'閉じる':'全画面';};
+  fsBtn.addEventListener('click',()=>{
+    const on=!stage.classList.contains('fs');
+    if(on){setFs(true); if(stage.requestFullscreen) stage.requestFullscreen().catch(()=>{});}
+    else{setFs(false); if(document.fullscreenElement) document.exitFullscreen();}
+  });
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement) setFs(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('fs')&&!document.fullscreenElement) setFs(false);});
   function room(){
     const f=+document.getElementById('room').value;
     hemi.intensity=0.75*f; d1.intensity=0.75*f; d2.intensity=0.3*f; bg();
@@ -473,9 +480,9 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     const s=LED.state(), f=x=>x.toLocaleString('ja-JP',{maximumFractionDigits:0});
     document.getElementById('led-level-out').textContent=s.level+'%';
     const items=[
-      ['R '+s.pwm[0]+' · G '+s.pwm[1]+' · B '+s.pwm[2],'各 LED に送る値（0–255）。この色の上限は '+Math.round(s.dutyMax*100)+'%（'+s.pwmMax.join(' / ')+'）',false],
-      [f(s.total)+' mA / '+P.BUDGET+' mA','LED の合計（左右 '+P.N+' 個、待機 '+P.IDLE+' mA/個を含む）。1 個あたり '+s.perLed.toFixed(1)+' mA',s.total>P.BUDGET+0.5],
-      ['V 上限 '+P.QMK_MAX,'QMK の RGB_MATRIX_MAXIMUM_BRIGHTNESS。HSV の V をこの値までにすれば、白でも '+P.BUDGET+' mA に収まる（純色なら '+Math.min(255,Math.floor(P.QMK_MAX*3))+' まで）',false]
+      ['R '+s.pwm[0]+' · G '+s.pwm[1]+' · B '+s.pwm[2],'LED の値',false],
+      [f(s.total)+' mA / '+P.BUDGET+' mA','LED の電流（左右 '+P.N+' 個）',s.total>P.BUDGET+0.5],
+      ['V 上限 '+P.QMK_MAX,'RGB_MATRIX_MAXIMUM_BRIGHTNESS',false]
     ];
     const el=document.getElementById('ledfacts'); el.textContent='';
     for(const [b,t,w] of items){const d=document.createElement('div');d.className='fact'+(w?' warn':'');
