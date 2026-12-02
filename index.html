@@ -67,7 +67,11 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
       <button class="tg" data-part="top" aria-pressed="true">トップ</button>
       <button class="tg" data-part="bottom" aria-pressed="true">ボトム</button>
       <button class="tg" data-part="acrylic" aria-pressed="true">アクリル</button>
-      <button class="tg" data-part="boards" aria-pressed="true">基板・プレート・フォーム</button>
+      <button class="tg" data-part="main" aria-pressed="true">メインPCB</button>
+      <button class="tg" data-part="touch" aria-pressed="true">タッチPCB</button>
+      <button class="tg" data-part="conn" aria-pressed="true">コネクタボード</button>
+      <button class="tg" data-part="plate" aria-pressed="true">プレート</button>
+      <button class="tg" data-part="foam" aria-pressed="true">フォーム・ガスケット</button>
       <button class="tg" data-part="switches" aria-pressed="true">スイッチ</button>
       <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button></div>
   </div>
@@ -123,11 +127,11 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     foam:{color:0xe8e4d8,metalness:0.0,roughness:0.95},
     tabgask:{color:0xb3473a,metalness:0.0,roughness:0.9}
   };
-  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'boards',pcb_parts:'boards',touch:'boards',touch_parts:'boards',conn:'boards',conn_parts:'boards',plate:'boards',gasket:'boards',foam:'boards',tabgask:'boards',switches:'switches'};
+  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches'};
   const EXPLODE={bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,switches:34,tabgask:41,plate:41,top:60,touch:74,touch_parts:74,caps:88,acrylic:88};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={};
-  const visible={top:1,bottom:1,acrylic:1,boards:1,switches:1,caps:1};
+  const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,foam:1,switches:1,caps:1};
 
   // each part = front faces in its own colour + back faces in a dark tone; back faces only show through a section cut
   function makePart(name,d){
