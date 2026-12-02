@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Phantasia ケース 3D</title>
-<meta name="description" content="SilverBullet Phantasia のケース v1.2 を 3D で確認するビューア（分解・断面・左右切替）">
+<meta name="description" content="SilverBullet Phantasia のケース v1.2 を 3D で確認するビューア（分解・断面・左右切替・LED の光り方）">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -48,6 +48,9 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
 .fact{border-left:3px solid var(--line);padding:2px 0 2px 12px;display:grid;gap:2px;min-width:0}
 .fact b{font-family:var(--f-mono);font-size:20px;font-weight:500}
 .fact span{color:var(--muted);font-size:13px}
+input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--line);border-radius:4px;background:var(--sheet);cursor:pointer}
+.out{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:4ch}
+.fact.warn{border-left-color:#c0563f}
 </style>
 </head>
 <body>
@@ -75,6 +78,8 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
       <button class="tg" data-part="cables" aria-pressed="true">ケーブル</button>
       <button class="tg" data-part="switches" aria-pressed="true">スイッチ</button>
       <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button></div>
+    <div class="group" role="group" aria-label="基板の柄"><span class="lbl">基板</span>
+      <button class="tg" id="art" aria-pressed="true">アートワーク</button></div>
   </div>
   <div class="controls">
     <label class="group" for="explode"><span class="lbl">分解</span><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
@@ -83,7 +88,18 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     <label class="group" for="cutpos"><span class="lbl">位置</span><input id="cutpos" type="range" min="0" max="1" step="0.002" value="0.5"></label>
     <div class="group"><button class="tg" id="reset" aria-pressed="false">視点を戻す</button></div>
   </div>
-  <p class="hint">ドラッグで回転、右ドラッグ（2 本指）で移動、ホイール（ピンチ）で拡大。断面の切り口は濃い色で表示します。基板・実装部品・スイッチは KiCad から書き出したモデルです。</p>
+  <div class="controls" aria-label="LED">
+    <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="false">点灯</button></div>
+    <label class="group" for="led-color"><span class="lbl">色</span><input id="led-color" type="color" value="#7b5cff"></label>
+    <label class="group" for="led-level"><span class="lbl">明るさ</span><input id="led-level" type="range" min="0" max="100" step="1" value="100"><span class="out" id="led-level-out">100%</span></label>
+    <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="1"></label>
+  </div>
+  <p class="hint">ドラッグで回転、右ドラッグ（2 本指）で移動、ホイール（ピンチ）で拡大。断面の切り口は濃い色で表示します。基板・実装部品・スイッチは KiCad から書き出したモデルで、基板の表裏には KiCad でレンダリングしたアートワーク（銅箔・レジスト・シルク）を貼っています。</p>
+</section>
+
+<section aria-label="LED の電流">
+  <div class="grid2" id="ledfacts"></div>
+  <p class="hint">LED は SK6812MINI-E（1 チャンネル 12 mA、待機 1 mA）が片手 31 個（キーの下 22 ＋ レスト 9）。左右の 62 個は USB を挿した側の 1 本（ポリスイッチ 500 mA）から給電するので、LED の合計を 400 mA（回路設計の目安）に収める明るさを「明るさ 100%」にしています。色を変えると上限も変わります（1 色だけなら白の 3 倍まで上げられる）。光の広がりはビューア用の近似です。</p>
 </section>
 
 <section aria-label="寸法と重さ">
@@ -93,6 +109,12 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
 (function(){
   const host=document.getElementById('viewer'), msg=document.getElementById('vmsg');
@@ -108,7 +130,7 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
   const camera=new THREE.PerspectiveCamera(32,1.6,1,3000);
   const controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true;
-  scene.add(new THREE.HemisphereLight(0xffffff,0x7a8088,0.75));
+  const hemi=new THREE.HemisphereLight(0xffffff,0x7a8088,0.75); scene.add(hemi);
   const d1=new THREE.DirectionalLight(0xffffff,0.75); d1.position.set(-120,260,220); scene.add(d1);
   const d2=new THREE.DirectionalLight(0xffffff,0.3); d2.position.set(260,120,-160); scene.add(d2);
   const MAT={
@@ -132,8 +154,152 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
   const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches',cables:'cables'};
   const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,switches:34,tabgask:41,plate:41,top:60,touch:74,touch_parts:74,caps:88,acrylic:88};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
-  let cutMode='none', hand='R', parts={}, bbox=null, cache={};
+  let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
+  const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
+  const texLoader=new THREE.TextureLoader(), maxAniso=renderer.capabilities.getMaxAnisotropy();
+  const LED=makeLed();
   const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,foam:1,cables:1,switches:1,caps:1};
+
+  // ---------------------------------------------------------------- LEDs (SK6812MINI-E), one colour for all
+  // power: both halves (62 LEDs) hang on the master's USB (polyswitch 500 mA); the LEDs get 400 mA (docs/circuit.md)
+  const P={N:62, CH:12, IDLE:1, BUDGET:400};               // count, mA per channel at full PWM, mA static per IC, mA total
+  P.PWM_BUDGET=P.BUDGET-P.N*P.IDLE;                        // what is left for the PWM current
+  P.QMK_MAX=Math.floor(255*P.PWM_BUDGET/(P.N*P.CH*3));     // V cap that keeps white inside the budget
+  P.QMK_PURE=Math.min(255,Math.floor(255*P.PWM_BUDGET/(P.N*P.CH)));
+  function makeLed(){
+    const MAXN=40, GLOW_GAIN=2.2;
+    const U={uLedOn:{value:0}, uLedN:{value:0}, uLedCol:{value:new THREE.Vector3()},
+      uLedPos:{value:Array.from({length:MAXN},()=>new THREE.Vector3())}, uLedId:{value:new Array(MAXN).fill(-9)},
+      uLedRest:{value:new Array(MAXN).fill(0)}, uLedDir:{value:new THREE.Vector3(0,1,0)},
+      uPlan:{value:new THREE.Matrix4()}, uIdMap:{value:null}, uIdBox:{value:new THREE.Vector4()}, uRestZ:{value:14.2}};
+    // material -> [mode, gain]: 0 surface lit by the LEDs it can see, 1 acrylic (light scattered in the slab), 2 translucent
+    const MODE={acrylic:[1,1], caps:[2,0.9], switches:[2,1.1], top:[0,1], bottom:[0,1], plate:[0,1], pcb:[0,1.4],
+      pcb_parts:[0,1], foam:[0,0.8], gasket:[0,0.8], tabgask:[0,0.8], touch:[0,1], touch_parts:[0,1]};
+    const VERT_HEAD='varying vec3 vLedW;\nvarying vec3 vLedO;\n';
+    const FRAG_HEAD=`
+varying vec3 vLedW; varying vec3 vLedO;
+uniform float uLedOn; uniform int uLedN; uniform vec3 uLedCol; uniform vec3 uLedPos[${MAXN}];
+uniform float uLedId[${MAXN}]; uniform float uLedRest[${MAXN}]; uniform vec3 uLedDir; uniform mat4 uPlan;
+uniform sampler2D uIdMap; uniform vec4 uIdBox; uniform float uRestZ; uniform float uLedGain;
+// light from the LEDs at this point. Occlusion is by plan regions: a rest LED reaches only what is over its truss
+// hole, a switch LED only what is over its key cell. Each LED is a Lambertian emitter facing the deck's up.
+float ledGlow(vec3 pW, vec3 pO, vec3 n){
+  vec3 q=(uPlan*vec4(pO,1.0)).xyz;                       // layout x, y (mm) and deck z
+  vec4 id=texture2D(uIdMap,(q.xy-uIdBox.xy)*uIdBox.zw);
+  float hole=floor(id.r*255.0+0.5)-1.0, key=floor(id.g*255.0+0.5)-1.0;
+  float s=0.0;
+  for(int i=0;i<${MAXN};i++){
+    if(i>=uLedN) break;
+    vec3 d=pW-uLedPos[i]; float r2=dot(d,d); vec3 l=d*inversesqrt(r2+1e-4);
+    float up=max(dot(l,uLedDir),0.0);
+    float rest=uLedRest[i];
+    float own=step(abs((rest>0.5?hole:key)-uLedId[i]),0.1);
+    float h=dot(d,uLedDir); float pl2=max(r2-h*h,0.0);   // squared distance in the deck plane
+#if LED_MODE==1
+    // the slab: a bright core over the LED's own hole and a long tail carried through the acrylic
+    s+=rest*(own*(0.35*exp(-pl2/(2.0*49.0))+0.9*exp(-pl2/(2.0*4.0))) + 0.13/(1.0+pl2/400.0));
+#else
+    float lam=LED_MODE==2 ? 0.45+0.55*abs(dot(n,l)) : max(-dot(n,l),0.0);
+    s+=own*(up*lam*(rest>0.5?140.0:60.0)/(r2+6.0) + 0.25*exp(-r2/30.0));
+    // the acrylic glows back down onto what is right under it (the truss top and the pocket walls)
+    if(LED_MODE==0 && rest>0.5 && q.z>uRestZ-0.6 && q.z<uRestZ+0.4)
+      s+=0.35*max(dot(n,uLedDir),0.0)*(0.6*exp(-pl2/(2.0*64.0))+0.25/(1.0+pl2/500.0));
+#endif
+  }
+  return s*uLedGain;
+}
+`;
+    const FRAG_BODY=`
+  if(uLedOn>0.5){
+    vec3 nW=normalize(cross(dFdx(vLedW),dFdy(vLedW))); if(dot(nW,cameraPosition-vLedW)<0.0) nW=-nW;
+    vec3 g=uLedCol*ledGlow(vLedW,vLedO,nW);
+#if LED_MODE==1
+    g=pow(g,vec3(0.6));
+    gl_FragColor.rgb+=g; gl_FragColor.a=clamp(gl_FragColor.a+max(g.r,max(g.g,g.b)),0.0,1.0);
+#else
+    g=pow(g*(0.3+diffuseColor.rgb),vec3(0.6));
+    gl_FragColor.rgb+=g;
+#endif
+  }
+`;
+    function attach(m,name){
+      const [mode,gain]=MODE[name]||[0,1];
+      m.defines=Object.assign({},m.defines,{LED_MODE:mode});
+      m.extensions={derivatives:true};
+      m.onBeforeCompile=sh=>{
+        Object.assign(sh.uniforms,U,{uLedGain:{value:gain}});
+        sh.vertexShader=VERT_HEAD+sh.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\n  vLedO=position; vLedW=(modelMatrix*vec4(transformed,1.0)).xyz;');
+        sh.fragmentShader=FRAG_HEAD+sh.fragmentShader.replace('#include <tonemapping_fragment>',FRAG_BODY+'#include <tonemapping_fragment>');
+      };
+    }
+    // the LED dies themselves: small discs on the PCB, moved with it when exploded
+    const dots=new THREE.Group(); dots.renderOrder=5; scene.add(dots);
+    const dotMat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,toneMapped:false});
+    let base=[], on=false;
+    // id map in the layout plane: R = truss hole + 1 (grown 1.2 mm to take in its walls), G = key cell + 1
+    function idMap(d){
+      const [x0,y0,x1,y1]=d.bounds, pad=6, W=512, H=512;
+      const sx=W/(x1-x0+2*pad), sy=H/(y1-y0+2*pad);
+      const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+      const cx=cv.getContext('2d',{willReadFrequently:true}), out=new Uint8Array(W*H*4);
+      const shape=(draw,ch,val)=>{
+        cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,W,H);
+        cx.setTransform(sx,0,0,sy,(pad-x0)*sx,(pad-y0)*sy); cx.fillStyle=cx.strokeStyle='#fff';
+        draw(); const px=cx.getImageData(0,0,W,H).data;
+        for(let i=0;i<W*H;i++) if(px[i*4+3]>=128) out[i*4+ch]=val;   // texture row = canvas row (v grows with layout y)
+      };
+      d.holes.forEach((h,i)=>shape(()=>{cx.beginPath();h.forEach(([x,y],j)=>j?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();
+        cx.fill();cx.lineWidth=2.4;cx.lineJoin='round';cx.stroke();},0,i+1));
+      d.keys.forEach(([x,y,r,u],i)=>shape(()=>{cx.translate(x,y);cx.rotate(-r*Math.PI/180);cx.fillRect(-u*9.525,-9.525,u*19.05,19.05);},1,i+1));
+      const t=new THREE.DataTexture(out,W,H,THREE.RGBAFormat); t.magFilter=t.minFilter=THREE.NearestFilter; t.needsUpdate=true;
+      U.uIdBox.value.set(x0-pad,y0-pad,1/(x1-x0+2*pad),1/(y1-y0+2*pad));
+      return t;
+    }
+    function setHand(d){
+      // deck frame (layout x, -layout y, z) -> desk: rotate x by pitch, then y by tent, lift by tz; viewer = (x, z, -y)
+      const a=d.xf.pitch*Math.PI/180, b=d.xf.tent*Math.PI/180;
+      const R=new THREE.Matrix4().makeRotationY(b).multiply(new THREE.Matrix4().makeRotationX(a));
+      const toView=new THREE.Matrix4().set(1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,0,1);
+      const deckToView=toView.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,d.xf.tz)).multiply(R)
+        .multiply(new THREE.Matrix4().makeScale(1,-1,1));                       // layout (x, y, z) -> viewer
+      if(U.uIdMap.value) U.uIdMap.value.dispose();
+      U.uIdMap.value=idMap(d);
+      U.uPlan.value.copy(deckToView.clone().invert());          // viewer -> layout (x, y, deck z); uv = (q.xy - box.xy) * box.zw
+      U.uLedDir.value.set(0,0,1).applyMatrix4(new THREE.Matrix4().extractRotation(deckToView)).normalize();
+      base=[]; d.rest.forEach(([x,y,h])=>base.push({p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),id:h,rest:1}));
+      d.sw.forEach(([x,y,k])=>base.push({p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),id:k,rest:0}));
+      U.uLedN.value=base.length;
+      base.forEach((b,i)=>{U.uLedId.value[i]=b.id; U.uLedRest.value[i]=b.rest;});
+      dots.clear();
+      const geo=new THREE.CircleGeometry(0.9,16), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),U.uLedDir.value);
+      base.forEach(b=>{const m=new THREE.Mesh(geo,dotMat); m.quaternion.copy(q); m.position.copy(b.p).addScaledVector(U.uLedDir.value,0.15); m.userData.p=m.position.clone(); dots.add(m);});
+      update();
+    }
+    function place(dy,show,planes){
+      base.forEach((b,i)=>U.uLedPos.value[i].copy(b.p).setY(b.p.y+dy));
+      dots.position.y=dy; dots.visible=on&&show; dotMat.clippingPlanes=planes; dotMat.needsUpdate=true;
+    }
+    function state(){
+      const hex=document.getElementById('led-color').value, c=new THREE.Color(hex);
+      const sum=c.r+c.g+c.b, level=+document.getElementById('led-level').value;
+      const dutyMax=sum>0?Math.min(1,P.PWM_BUDGET/(P.N*P.CH*sum)):1;
+      const duty=dutyMax*level/100;
+      const pwm=[c.r,c.g,c.b].map(v=>Math.round(255*v*duty)), pwmMax=[c.r,c.g,c.b].map(v=>Math.round(255*v*dutyMax));
+      const perLed=P.CH*(pwm[0]+pwm[1]+pwm[2])/255+P.IDLE;
+      return {c,level,duty,dutyMax,pwm,pwmMax,perLed,total:perLed*P.N};
+    }
+    function update(){
+      const s=state();
+      U.uLedOn.value=on?1:0;
+      // light out ~ PWM duty; GLOW_GAIN puts the 400 mA setting at a clear but unsaturated glow
+      U.uLedCol.value.set(s.pwm[0],s.pwm[1],s.pwm[2]).multiplyScalar(GLOW_GAIN/255);
+      const pk=Math.max(s.pwm[0],s.pwm[1],s.pwm[2]);
+      dotMat.color.setRGB(s.pwm[0],s.pwm[1],s.pwm[2]).multiplyScalar(pk>0?Math.min(1,0.35+pk/120)/pk:0);
+      dots.visible=on&&!!visible.main;
+    }
+    return {attach,setHand,place,update,state,on:()=>on,set:v=>{on=v;update();}};
+  }
 
   // each part = front faces in its own colour + back faces in a dark tone; back faces only show through a section cut
   function makePart(name,d){
@@ -144,18 +310,57 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(d.i),1));
     g.computeBoundingBox();
     const base=MAT[name]||{color:0x888888};
-    const front=new THREE.Mesh(g,new THREE.MeshStandardMaterial(Object.assign({flatShading:true,side:THREE.FrontSide},base)));
+    const fm=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,side:THREE.FrontSide},base));
+    LED.attach(fm,name);
+    const front=new THREE.Mesh(g,fm);
     const cut=new THREE.Color(base.color).multiplyScalar(0.35);
     const back=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:cut,side:THREE.BackSide,
       transparent:!!base.transparent,opacity:base.transparent?0.8:1,depthWrite:!base.transparent}));
     const grp=new THREE.Group(); grp.add(back); grp.add(front);
     if(base.transparent) grp.renderOrder=10;   // draw the acrylic after the opaque parts
-    return {grp,g,mats:[front.material,back.material]};
+    return {grp,g,mats:[front.material,back.material],geos:[]};
+  }
+  // board artwork: the flat faces of a board body get UVs from KiCad x, y (desk -> deck frame: R^T (p - tz), deck y = -KiCad y)
+  // and are drawn just above the plain board with the images from artwork.py (the bottom one is seen from below: mirrored)
+  function deckRot(n,h){
+    const a=n.params.pitch*Math.PI/180, b=(h==='L'?-1:1)*n.params.tent*Math.PI/180;
+    const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+    return [[cb,sb*sa,sb*ca],[0,ca,-sa],[-sb,cb*sa,cb*ca]];             // Ry(b) Rx(a), as rot_mats() in case_design.py
+  }
+  function addArt(p,name,d,box,tex,Rm,tz){
+    const [bx,by,bw,bh]=box, loc=[], pos=[[],[]], uv=[[],[]];
+    for(let j=0;j<d.v.length;j+=3){const x=d.v[j],y=d.v[j+1],z=d.v[j+2]-tz;
+      loc.push([Rm[0][0]*x+Rm[1][0]*y+Rm[2][0]*z, Rm[0][1]*x+Rm[1][1]*y+Rm[2][1]*z, Rm[0][2]*x+Rm[1][2]*y+Rm[2][2]*z]);}
+    let z0=Infinity,z1=-Infinity; loc.forEach(q=>{z0=Math.min(z0,q[2]);z1=Math.max(z1,q[2]);});
+    for(let j=0;j<d.i.length;j+=3){
+      const A=loc[d.i[j]],B=loc[d.i[j+1]],C=loc[d.i[j+2]];
+      const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz);
+      if(!l||Math.abs(nz/l)<0.95)continue;
+      const s=A[2]+B[2]+C[2]>1.5*(z0+z1)?0:1;                        // side by height: a few slivers come in flipped
+      const order=(nz>0)===(s===0)?[j,j+1,j+2]:[j,j+2,j+1];            // ... so face them outwards
+      for(const k of order){const q=loc[d.i[k]],o=d.i[k]*3,u=(q[0]-bx)/bw;
+        pos[s].push(d.v[o],d.v[o+2],-d.v[o+1]); uv[s].push(s?1-u:u,1-(-q[1]-by)/bh);}
+    }
+    [0,1].forEach(s=>{
+      if(!pos[s].length||!tex[s])return;
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pos[s],3));
+      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv[s],2));
+      g.computeVertexNormals();
+      const m=new THREE.MeshStandardMaterial({map:tex[s],metalness:0.15,roughness:0.55,
+        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
+      LED.attach(m,name);
+      const mesh=new THREE.Mesh(g,m); mesh.userData.art=true;
+      p.grp.add(mesh); p.geos.push(g); p.mats.push(m);
+    });
   }
   function build(data){
-    Object.values(parts).forEach(p=>{scene.remove(p.grp);p.g.dispose();p.mats.forEach(m=>m.dispose());});
-    parts={}; const box=new THREE.Box3();
-    for(const k in data){const p=makePart(k,data[k]); parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);}
+    Object.values(parts).forEach(p=>{scene.remove(p.grp);p.g.dispose();p.geos.forEach(g=>g.dispose());p.mats.forEach(m=>m.dispose());});
+    parts={}; const box=new THREE.Box3(), c=cache[hand], Rm=deckRot(c.num,hand);
+    for(const k in data){const p=makePart(k,data[k]); parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);
+      if(c.art&&ART[k]&&c.art.box[ART[k]]) addArt(p,k,data[k],c.art.box[ART[k]],c.art.tex[ART[k]],Rm,c.num.params.tz);}
+    LED.setHand(cache[hand].leds);
     bbox=box; applyState(); frame();
   }
   function frame(){
@@ -175,19 +380,35 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     for(const k in parts){
       const p=parts[k]; p.grp.visible=!!visible[GROUP[k]];
       p.grp.position.y=(EXPLODE[k]||0)*ex;
+      p.grp.children.forEach(m=>{if(m.userData.art)m.visible=showArt;});
       p.mats.forEach(m=>{m.clippingPlanes=cutMode==='none'?[]:[clip];m.needsUpdate=true;});
     }
+    LED.place(EXPLODE.pcb*ex, !!visible.main, cutMode==='none'?[]:[clip]);
   }
   async function load(h){
     hand=h; msg.hidden=false; msg.textContent='読み込み中…';
     try{
       if(!cache[h]){
-        const [mesh,num]=await Promise.all(['data/mesh_'+h+'.json','data/case1_'+h+'.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();})));
-        cache[h]={mesh,num};
+        const [mesh,num,leds]=await Promise.all(['data/mesh_'+h+'.json','data/case1_'+h+'.json','data/leds_'+h+'.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json();})));
+        cache[h]={mesh,num,leds,art:await loadArt(h)};
       }
       if(hand!==h)return;
       build(cache[h].mesh); facts(cache[h].num); msg.hidden=true;
     }catch(e){fail('形状データを読み込めませんでした: '+e.message);}
+  }
+  // the artwork is optional: without data/art.json (or one of its images) the boards stay plain
+  let artIndex=null;
+  async function loadArt(h){
+    try{
+      if(!artIndex){const r=await fetch('data/art.json'); if(!r.ok)return null; artIndex=await r.json();}
+      const box=artIndex[h]; if(!box)return null;
+      const tex={}, jobs=[];
+      for(const b in box){tex[b]=[null,null];
+        ['top','bot'].forEach((s,i)=>jobs.push(new Promise(res=>texLoader.load('data/art/'+b+'_'+s+'_'+h+'.jpg',
+          t=>{t.anisotropy=maxAniso;tex[b][i]=t;res();},undefined,()=>res()))));}
+      await Promise.all(jobs);
+      return {box,tex};
+    }catch(e){return null;}
   }
   function facts(n){
     const f=x=>x.toLocaleString('ja-JP'), h=n.deck_corner_heights||[];
@@ -202,21 +423,65 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     for(const [b,s] of items){const d=document.createElement('div');d.className='fact';
       const bb=document.createElement('b');bb.textContent=b;const ss=document.createElement('span');ss.textContent=s;d.append(bb,ss);el.append(d);}
   }
+  let post=null, bloom=null;   // bloom composer, set up below
   function resize(){
     const w=host.clientWidth,h=host.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+    if(post) post.setSize(w,h);
   }
   new ResizeObserver(resize).observe(host); resize();
-  function bg(){renderer.setClearColor(new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--view-bg').trim()||'#dfe3e8'));}
+  // bloom (only while the LEDs are on); without the postprocessing scripts the glow is drawn without it
+  if(THREE.EffectComposer&&THREE.RenderPass&&THREE.UnrealBloomPass){
+    try{
+      const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
+      const rt=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,{format:THREE.RGBAFormat}):undefined;
+      post=new THREE.EffectComposer(renderer,rt);
+      post.addPass(new THREE.RenderPass(scene,camera));
+      bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),0.55,0.5,0.72); post.addPass(bloom);
+    }catch(e){post=null;}
+  }
+  function bg(){
+    const c=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--view-bg').trim()||'#dfe3e8');
+    const room=+document.getElementById('room').value;
+    renderer.setClearColor(c.lerp(new THREE.Color(0x07080b),1-room));
+  }
   bg(); window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
-  (function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})();
+  (function loop(){requestAnimationFrame(loop);controls.update();
+    if(post&&LED.on()) post.render(); else renderer.render(scene,camera);})();
 
   const press=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
   ['R','L'].forEach(h=>document.getElementById('hand-'+h).addEventListener('click',()=>{press(document.getElementById('hand-R'),h==='R');press(document.getElementById('hand-L'),h==='L');load(h);}));
   document.querySelectorAll('button[data-part]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.part;visible[k]=!visible[k];press(b,visible[k]);applyState();}));
   [['none','cut-none'],['x','cut-x'],['y','cut-y']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{cutMode=m;['cut-none','cut-x','cut-y'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
+  document.getElementById('art').addEventListener('click',e=>{showArt=!showArt;press(e.currentTarget,showArt);applyState();});
   document.getElementById('explode').addEventListener('input',applyState);
   document.getElementById('cutpos').addEventListener('input',applyState);
   document.getElementById('reset').addEventListener('click',()=>{if(bbox)frame();});
+  function room(){
+    const f=+document.getElementById('room').value;
+    hemi.intensity=0.75*f; d1.intensity=0.75*f; d2.intensity=0.3*f; bg();
+  }
+  const ledBtn=document.getElementById('led-on');
+  let roomTouched=false;
+  ledBtn.addEventListener('click',()=>{
+    const on=!LED.on(); press(ledBtn,on); LED.set(on);
+    if(on&&!roomTouched){document.getElementById('room').value=0.12;room();}   // first switch-on: dim the room to see the light
+    LED.update(); ledFacts();
+  });
+  ['led-color','led-level'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{LED.update();ledFacts();}));
+  document.getElementById('room').addEventListener('input',()=>{roomTouched=true;room();});
+  function ledFacts(){
+    const s=LED.state(), f=x=>x.toLocaleString('ja-JP',{maximumFractionDigits:0});
+    document.getElementById('led-level-out').textContent=s.level+'%';
+    const items=[
+      ['R '+s.pwm[0]+' · G '+s.pwm[1]+' · B '+s.pwm[2],'各 LED に送る値（0–255）。この色の上限は '+Math.round(s.dutyMax*100)+'%（'+s.pwmMax.join(' / ')+'）',false],
+      [f(s.total)+' mA / '+P.BUDGET+' mA','LED の合計（左右 '+P.N+' 個、待機 '+P.IDLE+' mA/個を含む）。1 個あたり '+s.perLed.toFixed(1)+' mA',s.total>P.BUDGET+0.5],
+      ['V 上限 '+P.QMK_MAX,'QMK の RGB_MATRIX_MAXIMUM_BRIGHTNESS。HSV の V をこの値までにすれば、白でも '+P.BUDGET+' mA に収まる（純色なら '+Math.min(255,Math.floor(P.QMK_MAX*3))+' まで）',false]
+    ];
+    const el=document.getElementById('ledfacts'); el.textContent='';
+    for(const [b,t,w] of items){const d=document.createElement('div');d.className='fact'+(w?' warn':'');
+      const bb=document.createElement('b');bb.textContent=b;const ss=document.createElement('span');ss.textContent=t;d.append(bb,ss);el.append(d);}
+  }
+  ledFacts();
   load('R');
 })();
 </script>

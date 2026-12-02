@@ -1,14 +1,14 @@
 {
  "top": {
   "solids": 1,
-  "volume_cm3": 116.2,
+  "volume_cm3": 113.5,
   "bbox": [
    175.7,
    202.3,
    34.5
   ],
   "zmax": 42.7,
-  "mass_g": 314
+  "mass_g": 306
  },
  "bottom": {
   "solids": 1,
@@ -23,14 +23,14 @@
  },
  "acrylic": {
   "solids": 1,
-  "volume_cm3": 140.2,
+  "volume_cm3": 143.9,
   "bbox": [
-   141.6,
-   80.2,
-   28.7
+   136.1,
+   86.6,
+   28.5
   ],
-  "zmax": 40.5,
-  "mass_g": 167
+  "zmax": 40.4,
+  "mass_g": 171
  },
  "params": {
   "pitch": 3.0,
@@ -125,20 +125,20 @@
  "cable_check": {
   "cables x top": {
    "overlap_mm3": 0,
-   "gap_mm": 0.34,
+   "gap_mm": 0.76,
    "at": [
-    80.8,
-    55.3,
-    11.4
+    75.8,
+    38.6,
+    10.3
    ]
   },
   "plugs x top": {
    "overlap_mm3": 0,
-   "gap_mm": 2.03,
+   "gap_mm": 0.48,
    "at": [
-    81.1,
+    80.5,
     33.2,
-    6.2
+    6.8
    ]
   },
   "cables x bottom": {
@@ -165,7 +165,7 @@
    "at": [
     79.5,
     99.5,
-    6.6
+    6.7
    ]
   },
   "plugs x pcb": {
@@ -215,7 +215,7 @@
   },
   "cables x conn": {
    "overlap_mm3": 0,
-   "gap_mm": 1.19,
+   "gap_mm": 1.18,
    "at": [
     75.1,
     37.7,
@@ -235,18 +235,18 @@
    "overlap_mm3": 0,
    "gap_mm": 1.68,
    "at": [
-    73.8,
+    73.9,
     37.0,
     6.6
    ]
   },
   "cables x plate": {
    "overlap_mm3": 0,
-   "gap_mm": 0.94,
+   "gap_mm": 1.71,
    "at": [
-    80.7,
+    80.0,
     55.3,
-    11.8
+    11.7
    ]
   },
   "plugs x plate": {
@@ -278,11 +278,11 @@
   },
   "cables x switches": {
    "overlap_mm3": 0,
-   "gap_mm": 2.18,
+   "gap_mm": 2.89,
    "at": [
-    80.5,
+    79.8,
     46.5,
-    12.3
+    12.2
    ]
   },
   "plugs x switches": {
