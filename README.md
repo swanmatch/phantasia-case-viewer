@@ -3,6 +3,7 @@
 SilverBullet Phantasia のケース v1.2 を、ブラウザで回して見るためのページです（GitHub Pages）。
 
 - 左右の切り替え、部品ごとの表示切り替え、分解、断面（左右方向・前後方向、位置はスライダー）
+- LED（SK6812MINI-E、片手 31 個）の点灯プレビュー。全 LED 同じ色で、色と明るさを変えられる。明るさ 100% は左右 62 個の合計が 400 mA（USB 1 本、`docs/circuit.md` の目安）になる値で、送る PWM 値と電流を表示する
 - three.js r128（jsDelivr から読み込み）。ビルドは不要
 
 ## データの更新
@@ -20,7 +21,15 @@ python3 update.py
 git commit -am "Update case meshes" && git push
 ```
 
-`update.py` は `3dmodels/case1_mesh{,_L}.json` と `cad/case1{,_L}.json` を `data/` にコピーします（座標は 0.01 mm に丸め、同じ頂点はまとめる）。
+基板の柄（銅箔・レジスト・シルク）は、基板を変えたときに別途書き出します（KiCad の `pcbnew` が入った python3 で。1〜2 分）。
+
+```sh
+python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/art.json
+```
+
+部品モデルを外したコピーを `kicad-cli pcb render` で真上・真下から撮り、基板の外形で切り抜いた画像です。ビューアは基板メッシュの表裏の面に、KiCad 座標で貼ります（`data/art.json` が無ければ単色のまま）。
+
+`update.py` は `3dmodels/case1_mesh{,_L}.json` と `cad/case1{,_L}.json` を `data/` にコピーします（座標は 0.01 mm に丸め、同じ頂点はまとめる）。LED の位置・トラス穴・キー枠は `cad/layout{,_L}.json` から `data/leds_{R,L}.json` に書き出します（基板座標。机の姿勢への変換は `case1` の pitch・tent・tz を使ってビューアで行う）。
 
 ## ローカルで見る
 
