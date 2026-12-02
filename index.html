@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Phantasia ケース 3D</title>
-<meta name="description" content="SilverBullet Phantasia のケース v1.1 を 3D で確認するビューア（分解・断面・左右切替）">
+<meta name="description" content="SilverBullet Phantasia のケース v1.2 を 3D で確認するビューア（分解・断面・左右切替）">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
 <style>
@@ -53,7 +53,7 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
 <body>
 <div class="wrap">
 <header>
-  <div class="eyebrow">SilverBullet Phantasia · Case v1.1</div>
+  <div class="eyebrow">SilverBullet Phantasia · Case v1.2</div>
   <h1>Phantasia ケース 3D ビュー</h1>
   <p class="lead">トップ／ボトムはアルミ削り出し、レストはアクリル。デッキを手前と外側に傾け、くさび形のボトムに載せる構成です。形状は生成スクリプト <span class="mono">case_design.py</span> の出力（机に置いた姿勢、mm）です。</p>
 </header>
@@ -67,8 +67,8 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
       <button class="tg" data-part="top" aria-pressed="true">トップ</button>
       <button class="tg" data-part="bottom" aria-pressed="true">ボトム</button>
       <button class="tg" data-part="acrylic" aria-pressed="true">アクリル</button>
-      <button class="tg" data-part="boards" aria-pressed="true">基板・プレート</button>
-      <button class="tg" data-part="switches" aria-pressed="true">スイッチ・部品</button>
+      <button class="tg" data-part="boards" aria-pressed="true">基板・プレート・フォーム</button>
+      <button class="tg" data-part="switches" aria-pressed="true">スイッチ</button>
       <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button></div>
   </div>
   <div class="controls">
@@ -78,7 +78,7 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     <label class="group" for="cutpos"><span class="lbl">位置</span><input id="cutpos" type="range" min="0" max="1" step="0.002" value="0.5"></label>
     <div class="group"><button class="tg" id="reset" aria-pressed="false">視点を戻す</button></div>
   </div>
-  <p class="hint">ドラッグで回転、右ドラッグ（2 本指）で移動、ホイール（ピンチ）で拡大。断面の切り口は濃い色で表示します。</p>
+  <p class="hint">ドラッグで回転、右ドラッグ（2 本指）で移動、ホイール（ピンチ）で拡大。断面の切り口は濃い色で表示します。基板・実装部品・スイッチは KiCad から書き出したモデルです。</p>
 </section>
 
 <section aria-label="寸法と重さ">
@@ -117,10 +117,14 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
     plate:{color:0x4a4d53,metalness:0.6,roughness:0.4},
     gasket:{color:0x8a2b2b,metalness:0.0,roughness:0.9},
     switches:{color:0x3b3f47,metalness:0.1,roughness:0.55},
-    parts:{color:0xc9ccd1,metalness:0.7,roughness:0.3}
+    pcb_parts:{color:0xc9ccd1,metalness:0.6,roughness:0.35},
+    touch_parts:{color:0xc9ccd1,metalness:0.6,roughness:0.35},
+    conn_parts:{color:0xc9ccd1,metalness:0.6,roughness:0.35},
+    foam:{color:0xe8e4d8,metalness:0.0,roughness:0.95},
+    tabgask:{color:0xb3473a,metalness:0.0,roughness:0.9}
   };
-  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'boards',touch:'boards',conn:'boards',plate:'boards',gasket:'boards',switches:'switches',parts:'switches'};
-  const EXPLODE={bottom:0,gasket:8,conn:8,parts:8,pcb:20,switches:27,plate:34,top:56,touch:70,caps:84,acrylic:84};
+  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'boards',pcb_parts:'boards',touch:'boards',touch_parts:'boards',conn:'boards',conn_parts:'boards',plate:'boards',gasket:'boards',foam:'boards',tabgask:'boards',switches:'switches'};
+  const EXPLODE={bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,switches:34,tabgask:41,plate:41,top:60,touch:74,touch_parts:74,caps:88,acrylic:88};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={};
   const visible={top:1,bottom:1,acrylic:1,boards:1,switches:1,caps:1};
