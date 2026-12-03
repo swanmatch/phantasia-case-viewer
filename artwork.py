@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as tmp:
             info[hand][name] = [round(pcbnew.ToMM(v), 4) for v in (bb.GetX(), bb.GetY(), bb.GetWidth(), bb.GetHeight())]
             for side, tag in (("top", "top"), ("bottom", "bot")):
                 png = os.path.join(tmp, "%s_%s_%s.png" % (name, tag, hand))
-                cmd = ["kicad-cli", "pcb", "render", "--side", side, "--background", "transparent", "--quality", "basic",
+                cmd = ["kicad-cli", "pcb", "render", "--side", side, "--use-board-stackup-colors", "--background", "transparent", "--quality", "basic",
                        "--width", str(RENDER_PX), "--height", str(RENDER_PX), "-o", png, t]
                 r = subprocess.run(cmd, capture_output=True, text=True)
                 if r.returncode != 0 or not os.path.exists(png):
