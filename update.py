@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the case meshes and numbers from the SilverBulletPhantasia repo into data/.
    python3 update.py [path/to/SilverBulletPhantasia]   (default: ../SilverBulletPhantasia)
-Run `~/.venvs/cad/bin/python case_design.py` and `... case_design.py L` there first.
+Run `cad/solidcraft/export.py` and `cad/case_report.py R` / `... L` there first (cad/solidcraft/README.md).
 Also writes data/leds_{R,L}.json (SK6812MINI-E positions, truss holes, key cells) from cad/layout{,_L}.json."""
 import json, math, os, sys
 src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "SilverBulletPhantasia"))
@@ -26,7 +26,8 @@ for hand, suf in (("R", ""), ("L", "_L")):
     print(hand, p, os.path.getsize(p) // 1024, "KB", {k: len(m["i"]) // 3 for k, m in mesh.items()})
 
 # ------------------------------------------------------------------ LEDs for the lighting preview
-PCB_TOP = 8.6      # deck z of the main PCB's top (Z["pcb"][1] in cad/gen6.py): the reverse-mount LEDs shine up from here
+# deck z of the main PCB's top: the reverse-mount LEDs shine up from here (a parameter of the case design)
+PCB_TOP = json.load(open(os.path.join(src, "cad", "solidcraft", "params.json")))["Z_PCB_HI"]
 def inside(x, y, poly):
     c = False
     for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
