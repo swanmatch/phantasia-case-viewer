@@ -50,6 +50,10 @@ input[type=range]{width:180px;max-width:100%;accent-color:var(--accent)}
 input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--line);border-radius:4px;background:var(--sheet);cursor:pointer}
 .out{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:4ch}
 .fact.warn{border-left-color:#c0563f}
+.controls[hidden]{display:none}
+select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--sheet);color:var(--fg);border-radius:4px;padding:2px 6px}
+.chk{display:flex;align-items:center;gap:4px;font-size:13px}
+.note{margin:0;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -85,10 +89,32 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
   </div>
   <div class="controls" aria-label="LED">
     <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="false">点灯</button></div>
-    <label class="group" for="led-color"><span class="lbl">色</span><input id="led-color" type="color" value="#7b5cff"></label>
-    <label class="group" for="led-level"><span class="lbl">明るさ</span><input id="led-level" type="range" min="0" max="100" step="1" value="100"><span class="out" id="led-level-out">100%</span></label>
+    <div class="group" role="group" aria-label="光り方"><span class="lbl">光り方</span>
+      <button class="tg" id="led-fw" aria-pressed="true">ファームウェア</button><button class="tg" id="led-solid" aria-pressed="false">全 LED 同じ色</button></div>
     <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="1"></label>
   </div>
+  <div class="controls" id="solid-ctl" aria-label="全 LED 同じ色" hidden>
+    <label class="group" for="led-color"><span class="lbl">色</span><input id="led-color" type="color" value="#7b5cff"></label>
+    <label class="group" for="led-level"><span class="lbl">明るさ</span><input id="led-level" type="range" min="0" max="100" step="1" value="100"><span class="out" id="led-level-out">100%</span></label>
+  </div>
+  <div class="controls" id="fw-ctl" aria-label="キー部（RGB Matrix）">
+    <label class="group" for="fw-mode"><span class="lbl">キー部</span><select id="fw-mode"></select></label>
+    <label class="group" for="fw-hue"><span class="lbl">色相</span><input id="fw-hue" type="range" min="0" max="248" step="8" value="0"><span class="out" id="fw-hue-out"></span></label>
+    <label class="group" for="fw-sat"><span class="lbl">彩度</span><input id="fw-sat" type="range" min="0" max="255" step="1" value="255"><span class="out" id="fw-sat-out"></span></label>
+    <label class="group" for="fw-val"><span class="lbl">明るさ</span><input id="fw-val" type="range" min="0" max="48" step="8" value="48"><span class="out" id="fw-val-out"></span></label>
+    <label class="group" for="fw-spd"><span class="lbl">速度</span><input id="fw-spd" type="range" min="15" max="255" step="16" value="127"><span class="out" id="fw-spd-out"></span></label>
+    <label class="chk"><input type="checkbox" id="fw-keys" checked>キー部の LED</label>
+  </div>
+  <div class="controls" id="fw-ctl2" aria-label="パームレスト部">
+    <label class="group" for="fw-rest"><span class="lbl">パームレスト</span><select id="fw-rest"></select></label>
+    <label class="group" for="fw-rhue"><span class="lbl">色相</span><input id="fw-rhue" type="range" min="4" max="244" step="16" value="180"><span class="out" id="fw-rhue-out"></span></label>
+    <label class="group" for="fw-rval"><span class="lbl">明るさ</span><input id="fw-rval" type="range" min="31" max="255" step="32" value="255"><span class="out" id="fw-rval-out"></span></label>
+    <label class="chk"><input type="checkbox" id="fw-restOn" checked>パームレストの LED</label>
+    <label class="chk"><input type="checkbox" id="fw-auto" checked>自動で打鍵</label>
+    <label class="chk"><input type="checkbox" id="fw-tl">左パッドに触れる</label>
+    <label class="chk"><input type="checkbox" id="fw-tr">右パッドに触れる</label>
+  </div>
+  <p class="note" id="fw-note">qmk_firmware（silverbullet/phantasia）の RGB Matrix と同じ計算で光らせています。キーキャップをクリックするか、手元のキーボードで打つと押下として扱います。</p>
 </section>
 
 <section aria-label="LED の電流">
@@ -108,6 +134,7 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="rgb_matrix.js"></script>
 <script>
 (function(){
   const host=document.getElementById('viewer'), msg=document.getElementById('vmsg');
@@ -129,7 +156,9 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
   const MAT={
     top:{color:0xb9bcc2,metalness:0.55,roughness:0.38},
     bottom:{color:0x9fa3aa,metalness:0.55,roughness:0.42},
-    acrylic:{color:0xdfeaf5,metalness:0.0,roughness:0.12,transparent:true,opacity:0.55,depthWrite:false},
+    // drawn in front of the top's faces it touches (pocket floor and walls), so they do not z-fight
+    acrylic:{color:0xdfeaf5,metalness:0.0,roughness:0.12,transparent:true,opacity:0.55,depthWrite:false,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4},
     caps:{color:0x24262b,metalness:0.1,roughness:0.6},
     pcb:{color:0x141416,metalness:0.2,roughness:0.6},
     touch:{color:0x1c2a22,metalness:0.2,roughness:0.5},
@@ -153,17 +182,19 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
   const LED=makeLed();
   const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,foam:1,cables:1,switches:1,caps:1};
 
-  // ---------------------------------------------------------------- LEDs (SK6812MINI-E), one colour for all
+  // ---------------------------------------------------------------- LEDs (SK6812MINI-E)
   // power: both halves (62 LEDs) hang on the master's USB (polyswitch 500 mA); the LEDs get 400 mA (docs/circuit.md)
   const P={N:62, CH:12, IDLE:1, BUDGET:400};               // count, mA per channel at full PWM, mA static per IC, mA total
   P.PWM_BUDGET=P.BUDGET-P.N*P.IDLE;                        // what is left for the PWM current
   P.QMK_MAX=Math.floor(255*P.PWM_BUDGET/(P.N*P.CH*3));     // V cap that keeps white inside the budget
   P.QMK_PURE=Math.min(255,Math.floor(255*P.PWM_BUDGET/(P.N*P.CH)));
+  // two ways to light them: 'fw' runs the firmware's RGB Matrix (rgb_matrix.js), 'solid' gives every LED one colour
   function makeLed(){
-    const MAXN=40, GLOW_GAIN=2.2;
-    const U={uLedOn:{value:0}, uLedN:{value:0}, uLedCol:{value:new THREE.Vector3()},
-      uLedPos:{value:Array.from({length:MAXN},()=>new THREE.Vector3())}, uLedId:{value:new Array(MAXN).fill(-9)},
-      uLedRest:{value:new Array(MAXN).fill(0)}, uLedDir:{value:new THREE.Vector3(0,1,0)},
+    const MAXN=32, GLOW_GAIN=2.2;
+    const U={uLedOn:{value:0}, uLedN:{value:0},
+      uLedPos:{value:Array.from({length:MAXN},()=>new THREE.Vector4())},   // xyz viewer; w: key cell, or truss hole + 64 for a rest LED
+      uLedCol:{value:Array.from({length:MAXN},()=>new THREE.Vector3())},
+      uLedDir:{value:new THREE.Vector3(0,1,0)},
       uPlan:{value:new THREE.Matrix4()}, uIdMap:{value:null}, uIdBox:{value:new THREE.Vector4()}, uRestZ:{value:14.2}};
     // material -> [mode, gain]: 0 surface lit by the LEDs it can see, 1 acrylic (light scattered in the slab), 2 translucent
     const MODE={acrylic:[1,1], caps:[2,0.9], switches:[2,1.1], top:[0,1], bottom:[0,1], plate:[0,1], pcb:[0,1.4],
@@ -171,33 +202,35 @@ input[type=color]{width:40px;height:26px;padding:0 2px;border:1px solid var(--li
     const VERT_HEAD='varying vec3 vLedW;\nvarying vec3 vLedO;\n';
     const FRAG_HEAD=`
 varying vec3 vLedW; varying vec3 vLedO;
-uniform float uLedOn; uniform int uLedN; uniform vec3 uLedCol; uniform vec3 uLedPos[${MAXN}];
-uniform float uLedId[${MAXN}]; uniform float uLedRest[${MAXN}]; uniform vec3 uLedDir; uniform mat4 uPlan;
+uniform float uLedOn; uniform int uLedN; uniform vec4 uLedPos[${MAXN}]; uniform vec3 uLedCol[${MAXN}];
+uniform vec3 uLedDir; uniform mat4 uPlan;
 uniform sampler2D uIdMap; uniform vec4 uIdBox; uniform float uRestZ; uniform float uLedGain;
 // light from the LEDs at this point. Occlusion is by plan regions: a rest LED reaches only what is over its truss
 // hole, a switch LED only what is over its key cell. Each LED is a Lambertian emitter facing the deck's up.
-float ledGlow(vec3 pW, vec3 pO, vec3 n){
+vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   vec3 q=(uPlan*vec4(pO,1.0)).xyz;                       // layout x, y (mm) and deck z
   vec4 id=texture2D(uIdMap,(q.xy-uIdBox.xy)*uIdBox.zw);
   float hole=floor(id.r*255.0+0.5)-1.0, key=floor(id.g*255.0+0.5)-1.0;
-  float s=0.0;
+  vec3 s=vec3(0.0);
   for(int i=0;i<${MAXN};i++){
     if(i>=uLedN) break;
-    vec3 d=pW-uLedPos[i]; float r2=dot(d,d); vec3 l=d*inversesqrt(r2+1e-4);
+    vec3 d=pW-uLedPos[i].xyz; float r2=dot(d,d); vec3 l=d*inversesqrt(r2+1e-4);
     float up=max(dot(l,uLedDir),0.0);
-    float rest=uLedRest[i];
-    float own=step(abs((rest>0.5?hole:key)-uLedId[i]),0.1);
+    float rest=step(63.5,uLedPos[i].w), lid=uLedPos[i].w-64.0*rest;
+    float own=step(abs((rest>0.5?hole:key)-lid),0.1);
     float h=dot(d,uLedDir); float pl2=max(r2-h*h,0.0);   // squared distance in the deck plane
+    float w;
 #if LED_MODE==1
     // the slab: a bright core over the LED's own hole and a long tail carried through the acrylic
-    s+=rest*(own*(0.35*exp(-pl2/(2.0*49.0))+0.9*exp(-pl2/(2.0*4.0))) + 0.13/(1.0+pl2/400.0));
+    w=rest*(own*(0.35*exp(-pl2/(2.0*49.0))+0.9*exp(-pl2/(2.0*4.0))) + 0.13/(1.0+pl2/400.0));
 #else
     float lam=LED_MODE==2 ? 0.45+0.55*abs(dot(n,l)) : max(-dot(n,l),0.0);
-    s+=own*(up*lam*(rest>0.5?140.0:60.0)/(r2+6.0) + 0.25*exp(-r2/30.0));
+    w=own*(up*lam*(rest>0.5?140.0:60.0)/(r2+6.0) + 0.25*exp(-r2/30.0));
     // the acrylic glows back down onto what is right under it (the truss top and the pocket walls)
     if(LED_MODE==0 && rest>0.5 && q.z>uRestZ-0.6 && q.z<uRestZ+0.4)
-      s+=0.35*max(dot(n,uLedDir),0.0)*(0.6*exp(-pl2/(2.0*64.0))+0.25/(1.0+pl2/500.0));
+      w+=0.35*max(dot(n,uLedDir),0.0)*(0.6*exp(-pl2/(2.0*64.0))+0.25/(1.0+pl2/500.0));
 #endif
+    s+=uLedCol[i]*w;
   }
   return s*uLedGain;
 }
@@ -205,7 +238,7 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     const FRAG_BODY=`
   if(uLedOn>0.5){
     vec3 nW=normalize(cross(dFdx(vLedW),dFdy(vLedW))); if(dot(nW,cameraPosition-vLedW)<0.0) nW=-nW;
-    vec3 g=uLedCol*ledGlow(vLedW,vLedO,nW);
+    vec3 g=ledGlow(vLedW,vLedO,nW);
 #if LED_MODE==1
     g=pow(g,vec3(0.6));
     gl_FragColor.rgb+=g; gl_FragColor.a=clamp(gl_FragColor.a+max(g.r,max(g.g,g.b)),0.0,1.0);
@@ -228,8 +261,7 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     }
     // the LED dies themselves: small discs on the PCB, moved with it when exploded
     const dots=new THREE.Group(); dots.renderOrder=5; scene.add(dots);
-    const dotMat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,toneMapped:false});
-    let base=[], on=false;
+    let base=[], on=false, mode='fw', data=null, deckToView=null, planes=[];
     // id map in the layout plane: R = truss hole + 1 (grown 1.2 mm to take in its walls), G = key cell + 1
     function idMap(d){
       const [x0,y0,x1,y1]=d.bounds, pad=6, W=512, H=512;
@@ -249,29 +281,53 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
       U.uIdBox.value.set(x0-pad,y0-pad,1/(x1-x0+2*pad),1/(y1-y0+2*pad));
       return t;
     }
-    function setHand(d){
+    // the firmware's LED (index into RGBM.LEDS) at each of this half's LEDs: the nearest one of the same kind,
+    // after moving the firmware's half onto the layout (the right half sits 210.77 mm to the right there)
+    function firmwareIndex(d,h){
+      const fw=RGBM.LEDS.map((l,i)=>Object.assign({i},l)).filter(l=>(h==='L')===(l.i<RGBM.N/2));
+      const mean=a=>a.reduce((s,v)=>s+v,0)/a.length, pts=base.map(b=>b.xy);
+      const dx=mean(fw.map(l=>l.mx))-mean(pts.map(p=>p[0])), dy=mean(fw.map(l=>l.my))-mean(pts.map(p=>p[1]));
+      return base.map(b=>{let best=-1,bd=Infinity;
+        fw.forEach(l=>{if(!!(l.flag&2)!==!!b.rest)return; const e=Math.hypot(l.mx-dx-b.xy[0],l.my-dy-b.xy[1]); if(e<bd){bd=e;best=l.i;}});
+        return best;});
+    }
+    function setHand(d,h){
+      data=d;
       // deck frame (layout x, -layout y, z) -> desk: rotate x by pitch, then y by tent, lift by tz; viewer = (x, z, -y)
       const a=d.xf.pitch*Math.PI/180, b=d.xf.tent*Math.PI/180;
       const R=new THREE.Matrix4().makeRotationY(b).multiply(new THREE.Matrix4().makeRotationX(a));
       const toView=new THREE.Matrix4().set(1,0,0,0, 0,0,1,0, 0,-1,0,0, 0,0,0,1);
-      const deckToView=toView.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,d.xf.tz)).multiply(R)
+      deckToView=toView.clone().multiply(new THREE.Matrix4().makeTranslation(0,0,d.xf.tz)).multiply(R)
         .multiply(new THREE.Matrix4().makeScale(1,-1,1));                       // layout (x, y, z) -> viewer
       if(U.uIdMap.value) U.uIdMap.value.dispose();
       U.uIdMap.value=idMap(d);
       U.uPlan.value.copy(deckToView.clone().invert());          // viewer -> layout (x, y, deck z); uv = (q.xy - box.xy) * box.zw
       U.uLedDir.value.set(0,0,1).applyMatrix4(new THREE.Matrix4().extractRotation(deckToView)).normalize();
-      base=[]; d.rest.forEach(([x,y,h])=>base.push({p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),id:h,rest:1}));
-      d.sw.forEach(([x,y,k])=>base.push({p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),id:k,rest:0}));
+      base=[];
+      d.rest.forEach(([x,y,i])=>base.push({xy:[x,y],p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),w:64+i,rest:1}));
+      d.sw.forEach(([x,y,k])=>base.push({xy:[x,y],p:new THREE.Vector3(x,y,d.z).applyMatrix4(deckToView),w:k,rest:0,key:k}));
+      firmwareIndex(d,h).forEach((f,i)=>base[i].fw=f);
       U.uLedN.value=base.length;
-      base.forEach((b,i)=>{U.uLedId.value[i]=b.id; U.uLedRest.value[i]=b.rest;});
-      dots.clear();
+      dots.children.forEach(m=>m.material.dispose()); dots.clear();
       const geo=new THREE.CircleGeometry(0.9,16), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),U.uLedDir.value);
-      base.forEach(b=>{const m=new THREE.Mesh(geo,dotMat); m.quaternion.copy(q); m.position.copy(b.p).addScaledVector(U.uLedDir.value,0.15); m.userData.p=m.position.clone(); dots.add(m);});
+      base.forEach(b=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide,toneMapped:false}));
+        m.quaternion.copy(q); m.position.copy(b.p).addScaledVector(U.uLedDir.value,0.15); b.dot=m; dots.add(m);});
+      place(0,true,planes);
+    }
+    function place(dy,show,pl){
+      planes=pl;
+      base.forEach((b,i)=>U.uLedPos.value[i].set(b.p.x,b.p.y+dy,b.p.z,b.w));
+      dots.position.y=dy; dots.visible=on&&show;
+      dots.children.forEach(m=>{m.material.clippingPlanes=pl; m.material.needsUpdate=true;});
       update();
     }
-    function place(dy,show,planes){
-      base.forEach((b,i)=>U.uLedPos.value[i].copy(b.p).setY(b.p.y+dy));
-      dots.position.y=dy; dots.visible=on&&show; dotMat.clippingPlanes=planes; dotMat.needsUpdate=true;
+    // the key under a point of a key cap or switch (viewer coordinates, with the part's explode lift taken off)
+    function keyAt(p){
+      if(!data) return null;
+      const q=p.clone().applyMatrix4(U.uPlan.value);
+      let best=null, bd=12;
+      base.forEach(b=>{if(b.rest)return; const [x,y]=data.keys[b.key], e=Math.hypot(q.x-x,q.y-y); if(e<bd){bd=e;best=b;}});
+      return best&&RGBM.LEDS[best.fw].m;
     }
     function state(){
       const hex=document.getElementById('led-color').value, c=new THREE.Color(hex);
@@ -282,19 +338,40 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
       const perLed=P.CH*(pwm[0]+pwm[1]+pwm[2])/255+P.IDLE;
       return {c,level,duty,dutyMax,pwm,pwmMax,perLed,total:perLed*P.N};
     }
+    // current of all 62 LEDs as the firmware drives them now
+    function fwCurrent(){
+      return RGBM.buf.reduce((s,c)=>s+P.CH*(c[0]+c[1]+c[2])/255+P.IDLE,0);
+    }
     function update(){
-      const s=state();
       U.uLedOn.value=on?1:0;
-      // light out ~ PWM duty; GLOW_GAIN puts the 400 mA setting at a clear but unsaturated glow
-      U.uLedCol.value.set(s.pwm[0],s.pwm[1],s.pwm[2]).multiplyScalar(GLOW_GAIN/255);
-      const pk=Math.max(s.pwm[0],s.pwm[1],s.pwm[2]);
-      dotMat.color.setRGB(s.pwm[0],s.pwm[1],s.pwm[2]).multiplyScalar(pk>0?Math.min(1,0.35+pk/120)/pk:0);
+      const solid=mode==='solid'?state().pwm:null;
+      base.forEach((b,i)=>{
+        const v=solid||RGBM.buf[b.fw];
+        // light out ~ PWM duty; GLOW_GAIN puts the 400 mA setting at a clear but unsaturated glow
+        U.uLedCol.value[i].set(v[0],v[1],v[2]).multiplyScalar(GLOW_GAIN/255);
+        const pk=Math.max(v[0],v[1],v[2]);
+        b.dot.material.color.setRGB(v[0],v[1],v[2]).multiplyScalar(pk>0?Math.min(1,0.35+pk/120)/pk:0);
+      });
       dots.visible=on&&!!visible.main;
     }
-    return {attach,setHand,place,update,state,on:()=>on,set:v=>{on=v;update();}};
+    return {attach,setHand,place,update,state,fwCurrent,keyAt,
+      on:()=>on, set:v=>{on=v;update();}, mode:()=>mode, setMode:m=>{mode=m;update();}};
   }
 
-  // each part = front faces in its own colour + back faces in a dark tone; back faces only show through a section cut
+  // section fill: the meshes are closed, so through a cut only back faces show, and only where the cut passes
+  // through the solid. They are lit as if they faced out of the cut (uCapN, view space), which draws a flat section.
+  const CAPN={value:new THREE.Vector3(0,0,1)};
+  function capMaterial(base){
+    const m=new THREE.MeshStandardMaterial({color:base.color,metalness:0,roughness:0.9,flatShading:true,side:THREE.BackSide,
+      transparent:!!base.transparent,opacity:base.transparent?0.8:1,depthWrite:!base.transparent,
+      polygonOffset:!!base.polygonOffset,polygonOffsetFactor:base.polygonOffsetFactor||0,polygonOffsetUnits:base.polygonOffsetUnits||0});
+    m.onBeforeCompile=sh=>{
+      sh.uniforms.uCapN=CAPN;
+      sh.fragmentShader='uniform vec3 uCapN;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n  normal=uCapN;');
+    };
+    return m;
+  }
+  // each part = front faces in its own colour + back faces drawn as the section (they only show through a cut)
   function makePart(name,d){
     const g=new THREE.BufferGeometry();
     const v=new Float32Array(d.v.length);
@@ -306,9 +383,7 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     const fm=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,side:THREE.FrontSide},base));
     LED.attach(fm,name);
     const front=new THREE.Mesh(g,fm);
-    const cut=new THREE.Color(base.color).multiplyScalar(0.35);
-    const back=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:cut,side:THREE.BackSide,
-      transparent:!!base.transparent,opacity:base.transparent?0.8:1,depthWrite:!base.transparent}));
+    const back=new THREE.Mesh(g,capMaterial(base));
     const grp=new THREE.Group(); grp.add(back); grp.add(front);
     if(base.transparent) grp.renderOrder=10;   // draw the acrylic after the opaque parts
     return {grp,g,mats:[front.material,back.material],geos:[]};
@@ -353,7 +428,7 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     parts={}; const box=new THREE.Box3(), c=cache[hand], Rm=deckRot(c.num,hand);
     for(const k in data){const p=makePart(k,data[k]); parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);
       if(c.art&&ART[k]&&c.art.box[ART[k]]) addArt(p,k,data[k],c.art.box[ART[k]],c.art.tex[ART[k]],Rm,c.num.params.tz);}
-    LED.setHand(cache[hand].leds);
+    LED.setHand(cache[hand].leds,hand);
     bbox=box; applyState(); frame();
   }
   // fit the visible parts as they stand now (exploded or not)
@@ -442,7 +517,24 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
     renderer.setClearColor(c.lerp(new THREE.Color(0x07080b),1-room));
   }
   bg(); window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',bg);
-  (function loop(){requestAnimationFrame(loop);controls.update();
+  // the firmware runs in 16 ms steps (about its render interval); auto typing presses a random key now and then
+  const KEYS=RGBM.LEDS.filter(l=>l.m).map(l=>l.m);
+  let lastT=performance.now(), acc=0, autoNext=0, factsAt=0;
+  function runFirmware(t){
+    acc+=Math.min(200,t-lastT);
+    while(acc>=16){RGBM.step(16);acc-=16;}
+    if(document.getElementById('fw-auto').checked&&t>autoNext){const m=KEYS[Math.floor(Math.random()*KEYS.length)];RGBM.press(m[0],m[1]);autoNext=t+140+Math.random()*420;}
+    LED.update();
+    if(t>factsAt){ledFacts();factsAt=t+250;}
+  }
+  (function loop(t){requestAnimationFrame(loop);controls.update();
+    t=t||performance.now();
+    if(LED.on()&&LED.mode()==='fw') runFirmware(t);
+    lastT=t;
+    if(cutMode!=='none'){                                   // section faces face out of the cut, towards the camera
+      CAPN.value.copy(clip.normal).negate().transformDirection(camera.matrixWorldInverse);
+      if(CAPN.value.z<0) CAPN.value.negate();
+    }
     if(post&&LED.on()) post.render(); else renderer.render(scene,camera);})();
 
   const press=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
@@ -476,10 +568,60 @@ float ledGlow(vec3 pW, vec3 pO, vec3 n){
   });
   ['led-color','led-level'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{LED.update();ledFacts();}));
   document.getElementById('room').addEventListener('input',()=>{roomTouched=true;room();});
+  // ---------------------------------------------------------------- firmware controls
+  const $=id=>document.getElementById(id), S=RGBM.st;
+  const setLedMode=m=>{LED.setMode(m);press($('led-fw'),m==='fw');press($('led-solid'),m==='solid');
+    $('solid-ctl').hidden=m==='fw';['fw-ctl','fw-ctl2','fw-note'].forEach(id=>$(id).hidden=m!=='fw');ledFacts();};
+  $('led-fw').addEventListener('click',()=>setLedMode('fw'));
+  $('led-solid').addEventListener('click',()=>setLedMode('solid'));
+  $('fw-mode').innerHTML=RGBM.MODES.map((m,i)=>`<option value="${i}">${m[1]}（${m[0]}）</option>`).join('');
+  $('fw-rest').innerHTML=RGBM.REST.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join('');
+  $('fw-mode').value=S.mode; $('fw-rest').value=S.restMode;
+  $('fw-mode').addEventListener('change',e=>{RGBM.setMode(+e.target.value);ledFacts();});
+  $('fw-rest').addEventListener('change',e=>{S.restMode=+e.target.value;S.restOff=false;$('fw-restOn').checked=true;});
+  [['fw-hue','h'],['fw-sat','s'],['fw-val','v'],['fw-spd','speed'],['fw-rhue','rh'],['fw-rval','rv',v=>Math.round(v/255*100)+'%']].forEach(([id,k,fmt])=>{
+    const el=$(id), out=$(id+'-out'), f=()=>{S[k]=+el.value; out.textContent=fmt?fmt(S[k]):S[k];};
+    el.value=S[k]; el.addEventListener('input',f); f();});
+  $('fw-keys').addEventListener('change',e=>S.keysOff=!e.target.checked);
+  $('fw-restOn').addEventListener('change',e=>S.restOff=!e.target.checked);
+  $('fw-tl').addEventListener('change',e=>RGBM.touch[0]=e.target.checked);
+  $('fw-tr').addEventListener('change',e=>RGBM.touch[1]=e.target.checked);
+  // key presses: a click on a key cap or switch (not a drag), or the computer's keyboard on the same layout
+  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let downAt=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>4||!LED.on()||LED.mode()!=='fw') return;
+    const r=renderer.domElement.getBoundingClientRect();
+    ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc,camera);
+    const targets=['caps','switches'].filter(k=>parts[k]&&parts[k].grp.visible).map(k=>parts[k].grp.children[1]);
+    const hit=ray.intersectObjects(targets,false).find(h=>cutMode==='none'||clip.distanceToPoint(h.point)>=0);
+    if(!hit) return;
+    const m=LED.keyAt(hit.point.clone().setY(hit.point.y-hit.object.parent.position.y));
+    if(m) RGBM.press(m[0],m[1]);
+  });
+  const CODES={Tab:[0,0],KeyQ:[0,1],KeyW:[0,2],KeyE:[0,3],KeyR:[0,4],KeyT:[0,5],KeyY:[4,5],KeyU:[4,4],KeyI:[4,3],KeyO:[4,2],KeyP:[4,1],Equal:[4,0],
+    ShiftLeft:[1,0],KeyA:[1,1],KeyS:[1,2],KeyD:[1,3],KeyF:[1,4],KeyG:[1,5],KeyH:[5,5],KeyJ:[5,4],KeyK:[5,3],KeyL:[5,2],Semicolon:[5,1],Quote:[5,0],
+    ControlLeft:[2,0],KeyZ:[2,1],KeyX:[2,2],KeyC:[2,3],KeyV:[2,4],KeyB:[2,5],KeyN:[6,5],KeyM:[6,4],Comma:[6,3],Period:[6,2],Slash:[6,1],Minus:[6,0],
+    AltLeft:[3,2],Backspace:[3,3],Space:[3,4],Escape:[3,5],Enter:[7,4],Delete:[7,3],MetaRight:[7,2],ContextMenu:[7,2]};
+  document.addEventListener('keydown',e=>{
+    if(!LED.on()||LED.mode()!=='fw'||e.repeat||e.metaKey&&e.code!=='MetaRight'||e.ctrlKey&&e.code!=='ControlLeft') return;
+    const t=e.target; if(t&&/^(INPUT|SELECT|BUTTON|TEXTAREA)$/.test(t.tagName)) return;
+    const m=CODES[e.code]; if(!m) return;
+    if(e.code==='Space'||e.code==='Tab'||e.code==='Backspace') e.preventDefault();
+    RGBM.press(m[0],m[1]);
+  });
   function ledFacts(){
     const s=LED.state(), f=x=>x.toLocaleString('ja-JP',{maximumFractionDigits:0});
     document.getElementById('led-level-out').textContent=s.level+'%';
-    const items=[
+    let items;
+    if(LED.mode()==='fw'){
+      const mA=LED.on()?LED.fwCurrent():0;
+      items=[
+        [RGBM.MODES[S.mode][0],'RGB Matrix のエフェクト',false],
+        [f(mA)+' mA / '+P.BUDGET+' mA','LED の電流（左右 '+P.N+' 個、いまの値）',mA>P.BUDGET+0.5],
+        ['V 上限 '+RGBM.MAXB+'（目安 '+P.QMK_MAX+'）','RGB_MATRIX_MAXIMUM_BRIGHTNESS',RGBM.MAXB>P.QMK_MAX]
+      ];
+    }else items=[
       ['R '+s.pwm[0]+' · G '+s.pwm[1]+' · B '+s.pwm[2],'LED の値',false],
       [f(s.total)+' mA / '+P.BUDGET+' mA','LED の電流（左右 '+P.N+' 個）',s.total>P.BUDGET+0.5],
       ['V 上限 '+P.QMK_MAX,'RGB_MATRIX_MAXIMUM_BRIGHTNESS',false]
