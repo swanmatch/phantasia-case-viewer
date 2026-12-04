@@ -3,7 +3,10 @@
 SilverBullet Phantasia のケース v1.2 を、ブラウザで回して見るためのページです（GitHub Pages）。
 
 - 左右の切り替え、部品ごとの表示切り替え、分解、断面（左右方向・前後方向、位置はスライダー）
-- LED（SK6812MINI-E、片手 31 個）の点灯プレビュー。全 LED 同じ色で、色と明るさを変えられる。明るさ 100% は左右 62 個の合計が 400 mA（USB 1 本、`docs/circuit.md` の目安）になる値で、送る PWM 値と電流を表示する
+- 断面の切り口は面で塗る（メッシュは閉じているので、切り口から見える裏面を切断面の向きで照らしている）
+- LED（SK6812MINI-E、片手 31 個）の点灯プレビュー。光り方は 2 通り
+  - ファームウェア：qmk_firmware の `silverbullet/phantasia` ブランチ（`keyboards/silverbullet_phantasia`）の RGB Matrix を `rgb_matrix.js` に移植したもの。エフェクト・HSV・速度・パームレスト部のモード（`rest_mode_t`）を切り替えられ、キーキャップのクリックか手元のキーボードで打鍵を入れられる。左右 62 個のいまの電流も表示する
+  - 全 LED 同じ色：色と明るさを変えられる。明るさ 100% は左右 62 個の合計が 400 mA（USB 1 本、`docs/circuit.md` の目安）になる値で、送る PWM 値と電流を表示する
 - three.js r128（jsDelivr から読み込み）。ビルドは不要
 
 ## データの更新
