@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the case meshes and numbers from the SilverBulletPhantasia repo into data/.
    python3 update.py [path/to/SilverBulletPhantasia]   (default: ../SilverBulletPhantasia)
-Run `cad/solidcraft/export.py` and `cad/case_report.py R` / `... L` there first (cad/solidcraft/README.md).
+Run `cad/case_design.py` and `cad/case_design.py L` there first.
 Also writes data/leds_{R,L}.json (SK6812MINI-E positions, truss holes, key cells) from cad/layout{,_L}.json."""
 import json, math, os, sys
 src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "SilverBulletPhantasia"))
@@ -21,13 +21,15 @@ for hand, suf in (("R", ""), ("L", "_L")):
         m["i"] = [i for t in tris if len(set(t)) == 3 for i in t]   # drop triangles collapsed by the rounding
     p = os.path.join(out, "mesh_%s.json" % hand)
     json.dump(mesh, open(p, "w"), separators=(",", ":"))
-    num = json.load(open(os.path.join(src, "cad", "case1%s.json" % suf)))
+    num = json.load(open(os.path.join(src, "3dmodels", "case1%s.json" % suf)))
     json.dump(num, open(os.path.join(out, "case1_%s.json" % hand), "w"), ensure_ascii=False, indent=1)
     print(hand, p, os.path.getsize(p) // 1024, "KB", {k: len(m["i"]) // 3 for k, m in mesh.items()})
 
 # ------------------------------------------------------------------ LEDs for the lighting preview
-# deck z of the main PCB's top: the reverse-mount LEDs shine up from here (a parameter of the case design)
-PCB_TOP = json.load(open(os.path.join(src, "cad", "solidcraft", "params.json")))["Z_PCB_HI"]
+# deck z of the main PCB's top: the reverse-mount LEDs shine up from here (cad/heights.py)
+sys.path.insert(0, os.path.join(src, "cad"))
+import heights
+PCB_TOP = heights.Z_PCB[1]
 def inside(x, y, poly):
     c = False
     for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
@@ -35,7 +37,7 @@ def inside(x, y, poly):
     return c
 for hand, suf in (("R", ""), ("L", "_L")):
     L = json.load(open(os.path.join(src, "cad", "layout%s.json" % suf)))
-    num = json.load(open(os.path.join(src, "cad", "case1%s.json" % suf)))
+    num = json.load(open(os.path.join(src, "3dmodels", "case1%s.json" % suf)))
     holes = [[[round(x, 2), round(y, 2)] for x, y in h] for h in L["truss_holes"]]
     keys = [[round(v, 3) for v in k] for k in L["keys"]]
     rest = []
