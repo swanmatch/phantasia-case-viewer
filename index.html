@@ -82,10 +82,8 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
   </div>
   <div class="controls">
     <label class="group" for="explode"><span class="lbl">分解</span><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
-    <div class="group" role="group" aria-label="分解の向き"><span class="lbl">向き</span>
-      <button class="tg" id="ex-up" aria-pressed="true">真上</button><button class="tg" id="ex-z" aria-pressed="false">基板の Z 軸</button></div>
     <div class="group" role="group" aria-label="断面"><span class="lbl">断面</span>
-      <button class="tg" id="cut-none" aria-pressed="true">なし</button><button class="tg" id="cut-x" aria-pressed="false">左右方向</button><button class="tg" id="cut-y" aria-pressed="false">前後方向</button></div>
+      <button class="tg" id="cut-none" aria-pressed="true">なし</button><button class="tg" id="cut-x" aria-pressed="false">左右方向</button><button class="tg" id="cut-y" aria-pressed="false">前後方向</button><button class="tg" id="cut-z" aria-pressed="false">基板の Z 軸</button></div>
     <label class="group" for="cutpos"><span class="lbl">位置</span><input id="cutpos" type="range" min="0" max="1" step="0.002" value="0.5"></label>
     <div class="group"><button class="tg" id="reset" aria-pressed="false">視点を戻す</button></div>
   </div>
@@ -178,7 +176,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
   const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches',cables:'cables'};
   const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
-  let cutMode='none', exDir='up', hand='R', parts={}, bbox=null, cache={}, showArt=true;
+  let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
   const texLoader=new THREE.TextureLoader(), maxAniso=renderer.capabilities.getMaxAnisotropy();
   const LED=makeLed();
@@ -447,16 +445,24 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   function applyState(){
     const ex=+document.getElementById('explode').value;
+    // explode along the deck's z (the PCB normal), so the layers part parallel to the PCB
+    const dir=LED.dir();
+    for(const k in parts) parts[k].grp.position.copy(dir).multiplyScalar((EXPLODE[k]||0)*ex);
     if(bbox && cutMode!=='none'){
       const t=+document.getElementById('cutpos').value;
       if(cutMode==='x'){clip.normal.set(-1,0,0);clip.constant=bbox.min.x+(bbox.max.x-bbox.min.x)*t;}
-      else{clip.normal.set(0,0,-1);clip.constant=bbox.min.z+(bbox.max.z-bbox.min.z)*t;}
+      else if(cutMode==='y'){clip.normal.set(0,0,-1);clip.constant=bbox.min.z+(bbox.max.z-bbox.min.z)*t;}
+      else{
+        // a plane parallel to the PCB, moved along the deck's z over all parts as they stand now; keeps what is below it
+        let lo=Infinity, hi=-Infinity; const v=new THREE.Vector3();
+        for(const k in parts){const b=parts[k].g.boundingBox, o=parts[k].grp.position;
+          for(let i=0;i<8;i++){v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z).add(o);
+            const d=v.dot(dir); lo=Math.min(lo,d); hi=Math.max(hi,d);}}
+        clip.normal.copy(dir).negate(); clip.constant=lo+(hi-lo)*t;
+      }
     }
-    // explode straight up, or along the deck's z (the PCB normal), so the layers part parallel to the PCB
-    const dir=exDir==='z'?LED.dir():new THREE.Vector3(0,1,0);
     for(const k in parts){
       const p=parts[k]; p.grp.visible=!!visible[GROUP[k]];
-      p.grp.position.copy(dir).multiplyScalar((EXPLODE[k]||0)*ex);
       p.grp.children.forEach(m=>{if(m.userData.art)m.visible=showArt;});
       p.mats.forEach(m=>{m.clippingPlanes=cutMode==='none'?[]:[clip];m.needsUpdate=true;});
     }
@@ -545,10 +551,9 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   const press=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
   ['R','L'].forEach(h=>document.getElementById('hand-'+h).addEventListener('click',()=>{press(document.getElementById('hand-R'),h==='R');press(document.getElementById('hand-L'),h==='L');load(h);}));
   document.querySelectorAll('button[data-part]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.part;visible[k]=!visible[k];press(b,visible[k]);applyState();}));
-  [['none','cut-none'],['x','cut-x'],['y','cut-y']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{cutMode=m;['cut-none','cut-x','cut-y'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
+  [['none','cut-none'],['x','cut-x'],['y','cut-y'],['z','cut-z']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{cutMode=m;['cut-none','cut-x','cut-y','cut-z'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
   document.getElementById('art').addEventListener('click',e=>{showArt=!showArt;press(e.currentTarget,showArt);applyState();});
   document.getElementById('explode').addEventListener('input',applyState);
-  [['up','ex-up'],['z','ex-z']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{exDir=m;['ex-up','ex-z'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
   document.getElementById('cutpos').addEventListener('input',applyState);
   document.getElementById('reset').addEventListener('click',()=>{if(bbox)frame();});
   // full screen: the Fullscreen API where there is one, a fixed overlay otherwise (iPhone Safari)
