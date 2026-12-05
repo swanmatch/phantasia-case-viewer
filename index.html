@@ -527,7 +527,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     LED.update();
     if(t>factsAt){ledFacts();factsAt=t+250;}
   }
-  (function loop(t){requestAnimationFrame(loop);controls.update();
+  function loop(t){requestAnimationFrame(loop);controls.update();
     t=t||performance.now();
     if(LED.on()&&LED.mode()==='fw') runFirmware(t);
     lastT=t;
@@ -535,7 +535,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       CAPN.value.copy(clip.normal).negate().transformDirection(camera.matrixWorldInverse);
       if(CAPN.value.z<0) CAPN.value.negate();
     }
-    if(post&&LED.on()) post.render(); else renderer.render(scene,camera);})();
+    if(post&&LED.on()) post.render(); else renderer.render(scene,camera);}
 
   const press=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
   ['R','L'].forEach(h=>document.getElementById('hand-'+h).addEventListener('click',()=>{press(document.getElementById('hand-R'),h==='R');press(document.getElementById('hand-L'),h==='L');load(h);}));
@@ -632,6 +632,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       const bb=document.createElement('b');bb.textContent=b;const ss=document.createElement('span');ss.textContent=t;d.append(bb,ss);el.append(d);}
   }
   ledFacts();
+  loop();   // after everything above is defined: with the LEDs on, the first frame already runs the firmware
   load('R');
 })();
 </script>
