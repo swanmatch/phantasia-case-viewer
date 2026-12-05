@@ -88,10 +88,10 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     <div class="group"><button class="tg" id="reset" aria-pressed="false">視点を戻す</button></div>
   </div>
   <div class="controls" aria-label="LED">
-    <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="false">点灯</button></div>
+    <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="true">点灯</button></div>
     <div class="group" role="group" aria-label="光り方"><span class="lbl">光り方</span>
       <button class="tg" id="led-fw" aria-pressed="true">ファームウェア</button><button class="tg" id="led-solid" aria-pressed="false">全 LED 同じ色</button></div>
-    <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="1"></label>
+    <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="0.34"></label>
   </div>
   <div class="controls" id="solid-ctl" aria-label="全 LED 同じ色" hidden>
     <label class="group" for="led-color"><span class="lbl">色</span><input id="led-color" type="color" value="#7b5cff"></label>
@@ -110,7 +110,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     <label class="group" for="fw-rhue"><span class="lbl">色相</span><input id="fw-rhue" type="range" min="4" max="244" step="16" value="180"><span class="out" id="fw-rhue-out"></span></label>
     <label class="group" for="fw-rval"><span class="lbl">明るさ</span><input id="fw-rval" type="range" min="31" max="255" step="32" value="255"><span class="out" id="fw-rval-out"></span></label>
     <label class="chk"><input type="checkbox" id="fw-restOn" checked>パームレストの LED</label>
-    <label class="chk"><input type="checkbox" id="fw-auto" checked>自動で打鍵</label>
+    <label class="chk"><input type="checkbox" id="fw-auto">自動で打鍵</label>
     <label class="chk"><input type="checkbox" id="fw-tl">左パッドに触れる</label>
     <label class="chk"><input type="checkbox" id="fw-tr">右パッドに触れる</label>
   </div>
@@ -261,7 +261,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     }
     // the LED dies themselves: small discs on the PCB, moved with it when exploded
     const dots=new THREE.Group(); dots.renderOrder=5; scene.add(dots);
-    let base=[], on=false, mode='fw', data=null, deckToView=null, planes=[];
+    let base=[], on=true, mode='fw', data=null, deckToView=null, planes=[];
     // id map in the layout plane: R = truss hole + 1 (grown 1.2 mm to take in its walls), G = key cell + 1
     function idMap(d){
       const [x0,y0,x1,y1]=d.bounds, pad=6, W=512, H=512;
@@ -561,6 +561,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   const ledBtn=document.getElementById('led-on');
   let roomTouched=false;
+  room();   // the room starts dimmed, with the LEDs on
   ledBtn.addEventListener('click',()=>{
     const on=!LED.on(); press(ledBtn,on); LED.set(on);
     if(on&&!roomTouched){document.getElementById('room').value=0.12;room();}   // first switch-on: dim the room to see the light
