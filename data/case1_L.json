@@ -1,7 +1,7 @@
 {
  "top": {
   "solids": 1,
-  "volume_cm3": 121.5,
+  "volume_cm3": 121.3,
   "bbox": [
    175.7,
    202.3,
@@ -92,7 +92,7 @@
   "plate_1": 14.6,
   "plate_2": 14.6,
   "plate_narrow_0": 14.6,
-  "plate_narrow_1": 14.6,
+  "plate_narrow_1": 15.6,
   "plate_narrow_2": 14.6,
   "pcb_bare": 9.2
  },
@@ -132,25 +132,25 @@
  ],
  "cable_length": {
   "6P": 59.7,
-  "4P": 95.0
+  "4P": 96.0
  },
  "cable_check": {
   "cables x top": {
    "overlap_mm3": 0,
-   "gap_mm": 3.13,
+   "gap_mm": 3.58,
    "at": [
-    80.4,
-    35.7,
-    5.7
+    79.1,
+    39.2,
+    7.5
    ]
   },
   "plugs x top": {
    "overlap_mm3": 0,
-   "gap_mm": 0.69,
+   "gap_mm": 2.76,
    "at": [
-    80.5,
+    83.0,
     33.2,
-    6.8
+    6.9
    ]
   },
   "cables x bottom": {
@@ -200,11 +200,11 @@
   },
   "cables x touch": {
    "overlap_mm3": 0,
-   "gap_mm": 0.39,
+   "gap_mm": 0.38,
    "at": [
     70.9,
     83.0,
-    17.2
+    18.2
    ]
   },
   "plugs x touch": {
@@ -213,16 +213,16 @@
    "at": [
     74.6,
     84.0,
-    17.5
+    18.5
    ]
   },
   "cables x touch_parts": {
    "overlap_mm3": 0,
-   "gap_mm": 2.15,
+   "gap_mm": 2.14,
    "at": [
     71.4,
     83.9,
-    16.4
+    17.4
    ]
   },
   "cables x conn": {
