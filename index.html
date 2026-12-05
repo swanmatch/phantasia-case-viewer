@@ -82,16 +82,18 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
   </div>
   <div class="controls">
     <label class="group" for="explode"><span class="lbl">分解</span><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
+    <div class="group" role="group" aria-label="分解の向き"><span class="lbl">向き</span>
+      <button class="tg" id="ex-up" aria-pressed="true">真上</button><button class="tg" id="ex-z" aria-pressed="false">基板の Z 軸</button></div>
     <div class="group" role="group" aria-label="断面"><span class="lbl">断面</span>
       <button class="tg" id="cut-none" aria-pressed="true">なし</button><button class="tg" id="cut-x" aria-pressed="false">左右方向</button><button class="tg" id="cut-y" aria-pressed="false">前後方向</button></div>
     <label class="group" for="cutpos"><span class="lbl">位置</span><input id="cutpos" type="range" min="0" max="1" step="0.002" value="0.5"></label>
     <div class="group"><button class="tg" id="reset" aria-pressed="false">視点を戻す</button></div>
   </div>
   <div class="controls" aria-label="LED">
-    <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="true">点灯</button></div>
+    <div class="group"><span class="lbl">LED</span><button class="tg" id="led-on" aria-pressed="false">点灯</button></div>
     <div class="group" role="group" aria-label="光り方"><span class="lbl">光り方</span>
       <button class="tg" id="led-fw" aria-pressed="true">ファームウェア</button><button class="tg" id="led-solid" aria-pressed="false">全 LED 同じ色</button></div>
-    <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="0.34"></label>
+    <label class="group" for="room"><span class="lbl">部屋の明るさ</span><input id="room" type="range" min="0" max="1" step="0.01" value="1"></label>
   </div>
   <div class="controls" id="solid-ctl" aria-label="全 LED 同じ色" hidden>
     <label class="group" for="led-color"><span class="lbl">色</span><input id="led-color" type="color" value="#7b5cff"></label>
@@ -176,7 +178,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
   const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches',cables:'cables'};
   const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
-  let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
+  let cutMode='none', exDir='up', hand='R', parts={}, bbox=null, cache={}, showArt=true;
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
   const texLoader=new THREE.TextureLoader(), maxAniso=renderer.capabilities.getMaxAnisotropy();
   const LED=makeLed();
@@ -261,7 +263,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     }
     // the LED dies themselves: small discs on the PCB, moved with it when exploded
     const dots=new THREE.Group(); dots.renderOrder=5; scene.add(dots);
-    let base=[], on=true, mode='fw', data=null, deckToView=null, planes=[];
+    let base=[], on=false, mode='fw', data=null, deckToView=null, planes=[];
     // id map in the layout plane: R = truss hole + 1 (grown 1.2 mm to take in its walls), G = key cell + 1
     function idMap(d){
       const [x0,y0,x1,y1]=d.bounds, pad=6, W=512, H=512;
@@ -312,12 +314,13 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       const geo=new THREE.CircleGeometry(0.9,16), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),U.uLedDir.value);
       base.forEach(b=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0,side:THREE.DoubleSide,toneMapped:false}));
         m.quaternion.copy(q); m.position.copy(b.p).addScaledVector(U.uLedDir.value,0.15); b.dot=m; dots.add(m);});
-      place(0,true,planes);
+      place(new THREE.Vector3(),true,planes);
     }
-    function place(dy,show,pl){
+    // off: the PCB's explode offset (viewer)
+    function place(off,show,pl){
       planes=pl;
-      base.forEach((b,i)=>U.uLedPos.value[i].set(b.p.x,b.p.y+dy,b.p.z,b.w));
-      dots.position.y=dy; dots.visible=on&&show;
+      base.forEach((b,i)=>U.uLedPos.value[i].set(b.p.x+off.x,b.p.y+off.y,b.p.z+off.z,b.w));
+      dots.position.copy(off); dots.visible=on&&show;
       dots.children.forEach(m=>{m.material.clippingPlanes=pl; m.material.needsUpdate=true;});
       update();
     }
@@ -354,7 +357,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       });
       dots.visible=on&&!!visible.main;
     }
-    return {attach,setHand,place,update,state,fwCurrent,keyAt,
+    return {attach,setHand,place,update,state,fwCurrent,keyAt,dir:()=>U.uLedDir.value,
       on:()=>on, set:v=>{on=v;update();}, mode:()=>mode, setMode:m=>{mode=m;update();}};
   }
 
@@ -449,13 +452,15 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       if(cutMode==='x'){clip.normal.set(-1,0,0);clip.constant=bbox.min.x+(bbox.max.x-bbox.min.x)*t;}
       else{clip.normal.set(0,0,-1);clip.constant=bbox.min.z+(bbox.max.z-bbox.min.z)*t;}
     }
+    // explode straight up, or along the deck's z (the PCB normal), so the layers part parallel to the PCB
+    const dir=exDir==='z'?LED.dir():new THREE.Vector3(0,1,0);
     for(const k in parts){
       const p=parts[k]; p.grp.visible=!!visible[GROUP[k]];
-      p.grp.position.y=(EXPLODE[k]||0)*ex;
+      p.grp.position.copy(dir).multiplyScalar((EXPLODE[k]||0)*ex);
       p.grp.children.forEach(m=>{if(m.userData.art)m.visible=showArt;});
       p.mats.forEach(m=>{m.clippingPlanes=cutMode==='none'?[]:[clip];m.needsUpdate=true;});
     }
-    LED.place(EXPLODE.pcb*ex, !!visible.main, cutMode==='none'?[]:[clip]);
+    LED.place(dir.clone().multiplyScalar(EXPLODE.pcb*ex), !!visible.main, cutMode==='none'?[]:[clip]);
   }
   async function load(h){
     hand=h; msg.hidden=false; msg.textContent='読み込み中…';
@@ -543,6 +548,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   [['none','cut-none'],['x','cut-x'],['y','cut-y']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{cutMode=m;['cut-none','cut-x','cut-y'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
   document.getElementById('art').addEventListener('click',e=>{showArt=!showArt;press(e.currentTarget,showArt);applyState();});
   document.getElementById('explode').addEventListener('input',applyState);
+  [['up','ex-up'],['z','ex-z']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{exDir=m;['ex-up','ex-z'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
   document.getElementById('cutpos').addEventListener('input',applyState);
   document.getElementById('reset').addEventListener('click',()=>{if(bbox)frame();});
   // full screen: the Fullscreen API where there is one, a fixed overlay otherwise (iPhone Safari)
@@ -561,7 +567,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   const ledBtn=document.getElementById('led-on');
   let roomTouched=false;
-  room();   // the room starts dimmed, with the LEDs on
+  room();   // the room starts fully lit, with the LEDs off
   ledBtn.addEventListener('click',()=>{
     const on=!LED.on(); press(ledBtn,on); LED.set(on);
     if(on&&!roomTouched){document.getElementById('room').value=0.12;room();}   // first switch-on: dim the room to see the light
@@ -597,7 +603,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     const targets=['caps','switches'].filter(k=>parts[k]&&parts[k].grp.visible).map(k=>parts[k].grp.children[1]);
     const hit=ray.intersectObjects(targets,false).find(h=>cutMode==='none'||clip.distanceToPoint(h.point)>=0);
     if(!hit) return;
-    const m=LED.keyAt(hit.point.clone().setY(hit.point.y-hit.object.parent.position.y));
+    const m=LED.keyAt(hit.point.clone().sub(hit.object.parent.position));
     if(m) RGBM.press(m[0],m[1]);
   });
   const CODES={Tab:[0,0],KeyQ:[0,1],KeyW:[0,2],KeyE:[0,3],KeyR:[0,4],KeyT:[0,5],KeyY:[4,5],KeyU:[4,4],KeyI:[4,3],KeyO:[4,2],KeyP:[4,1],Equal:[4,0],
@@ -632,7 +638,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       const bb=document.createElement('b');bb.textContent=b;const ss=document.createElement('span');ss.textContent=t;d.append(bb,ss);el.append(d);}
   }
   ledFacts();
-  loop();   // after everything above is defined: with the LEDs on, the first frame already runs the firmware
+  loop();   // after everything above is defined, so the first frame can run the firmware
   load('R');
 })();
 </script>
