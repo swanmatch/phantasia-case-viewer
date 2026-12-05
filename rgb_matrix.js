@@ -45,8 +45,8 @@ window.RGBM = (function () {
   const random8_max = lim => (random8() * lim) >> 8;
   const random8_min_max = (lo, hi) => lo + random8_max(hi - lo);
 
-  // ---------- state (defaults: rgb_matrix.h and eeconfig_init_kb)
-  const st = { mode: 6, h: 0, s: 255, v: MAXB, speed: 127, on: true, keysOff: false, restOff: false, restMode: 2, rh: 180, rv: 255 };
+  // ---------- state (the viewer opens on RAINBOW_MOVING_CHEVRON, hue 136, rest following the keys; the firmware default is mode 6, hue 0, rest breathing)
+  const st = { mode: 7, h: 136, s: 255, v: MAXB, speed: 127, on: true, keysOff: false, restOff: false, restMode: 0, rh: 180, rv: 255 };
   const touch = [false, false], glow = [0, 0];
   const buf = Array.from({ length: N }, () => [0, 0, 0]);
   const fb = Array.from({ length: 8 }, () => [0, 0, 0, 0, 0, 0]);
