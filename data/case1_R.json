@@ -296,11 +296,11 @@
   },
   "cables x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 1.16,
+   "gap_mm": 1.0,
    "at": [
-    74.7,
-    57.3,
-    6.9
+    73.0,
+    79.4,
+    4.4
    ]
   },
   "plugs x gasket": {
