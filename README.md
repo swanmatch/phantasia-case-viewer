@@ -48,6 +48,7 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 | `leds=on` | LED を点灯（部屋は暗くなる） |
 | `ledmode=solid` / `color=7b5cff` / `level=60` | 全 LED 同じ色にする、その色と明るさ（%） |
 | `room=0.3` | 部屋の明るさ（0〜1） |
+| `front=1` / `fov=10` | 真正面（テントで回した前後方向）から見る（ケースの側面が縦に立つ）、画角（度。狭めると遠近が弱まる。大きさは保つ） |
 | `az=20` / `el=-10` / `zoom=1.2` | 既定の視点から横に回す角度・上下の角度（度）と拡大 |
 | `shot=1` | 操作部を隠し、ビューだけをウィンドウ全体に描く。描き終わると `<html data-ready="1">` |
 
