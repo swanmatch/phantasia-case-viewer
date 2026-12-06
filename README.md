@@ -34,6 +34,23 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 
 `update.py` は `3dmodels/case1_mesh{,_L}.json` と `3dmodels/case1{,_L}.json` を `data/` にコピーします（座標は 0.01 mm に丸め、同じ頂点はまとめる）。LED の位置・トラス穴・キー枠は `cad/layout{,_L}.json` から `data/leds_{R,L}.json` に書き出します（基板座標。机の姿勢への変換は `case1` の pitch・tent・tz を使ってビューアで行う）。
 
+## URL の指定
+
+表示を URL で決められます（SilverBulletPhantasia の `tools/render_scene.sh` が確認画像を撮るのに使う）。
+
+| 指定 | 内容 |
+| --- | --- |
+| `hand=L` | 左手（既定は右手） |
+| `hide=acrylic,caps` | 隠す部品（`top` `bottom` `acrylic` `main` `touch` `conn` `plate` `foam` `cables` `switches` `caps`） |
+| `explode=0.5` | 分解（0〜1） |
+| `cut=x` / `cutpos=0.4` | 断面（`x` 左右方向、`y` 前後方向、`z` 基板の Z 軸）と位置（0〜1） |
+| `art=0` | 基板のアートワークを貼らない |
+| `leds=on` | LED を点灯（部屋は暗くなる） |
+| `ledmode=solid` / `color=7b5cff` / `level=60` | 全 LED 同じ色にする、その色と明るさ（%） |
+| `room=0.3` | 部屋の明るさ（0〜1） |
+| `az=20` / `el=-10` / `zoom=1.2` | 既定の視点から横に回す角度・上下の角度（度）と拡大 |
+| `shot=1` | 操作部を隠し、ビューだけをウィンドウ全体に描く。描き終わると `<html data-ready="1">` |
+
 ## ローカルで見る
 
 `fetch` で JSON を読むので、ファイルを直接開かずにサーバー経由で開きます。
