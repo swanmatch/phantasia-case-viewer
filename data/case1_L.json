@@ -1,14 +1,14 @@
 {
  "top": {
   "solids": 1,
-  "volume_cm3": 121.0,
+  "volume_cm3": 120.9,
   "bbox": [
    175.7,
    202.3,
    36.0
   ],
   "zmax": 42.2,
-  "mass_g": 327
+  "mass_g": 326
  },
  "bottom": {
   "solids": 1,
