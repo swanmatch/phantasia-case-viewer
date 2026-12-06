@@ -5,9 +5,9 @@
   "bbox": [
    175.7,
    202.3,
-   36.1
+   36.0
   ],
-  "zmax": 42.3,
+  "zmax": 42.2,
   "mass_g": 328
  },
  "bottom": {
@@ -23,7 +23,7 @@
  },
  "acrylic": {
   "solids": 1,
-  "volume_cm3": 154.7,
+  "volume_cm3": 154.5,
   "bbox": [
    136.1,
    86.7,
@@ -57,30 +57,23 @@
   35.4
  ],
  "wedge_max": 22.4,
- "corner_facets": {
-  "sides": [
-   [
-    5.03,
-    5.03,
-    5.03
-   ],
-   [
-    5.03,
-    5.03,
-    5.03
-   ],
-   [
-    5.05,
-    5.05,
-    5.05
-   ]
-  ],
-  "cut_leg": [
-   3.56,
-   3.56,
-   3.27
-  ]
- },
+ "corner_cuts": [
+  {
+   "width": 5.03,
+   "chamfer_top": 2.08,
+   "corner_deg": 90.0
+  },
+  {
+   "width": 5.03,
+   "chamfer_top": 2.09,
+   "corner_deg": 90.0
+  },
+  {
+   "width": 5.03,
+   "chamfer_top": 2.48,
+   "corner_deg": 100.9
+  }
+ ],
  "case_screws": [
   [
    198.0,
@@ -172,7 +165,7 @@
    "overlap_mm3": 0,
    "gap_mm": 2.77,
    "at": [
-    83.0,
+    80.5,
     33.2,
     6.8
    ]
@@ -296,7 +289,7 @@
   },
   "cables x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 1.0,
+   "gap_mm": 1.01,
    "at": [
     73.0,
     79.4,
@@ -307,9 +300,9 @@
    "overlap_mm3": 0,
    "gap_mm": 2.75,
    "at": [
-    82.0,
+    79.5,
     102.2,
-    4.2
+    4.3
    ]
   },
   "cables x switches": {
