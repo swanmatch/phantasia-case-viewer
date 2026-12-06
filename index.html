@@ -75,7 +75,9 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
       <button class="tg" data-part="touch" aria-pressed="true">タッチPCB</button>
       <button class="tg" data-part="conn" aria-pressed="true">コネクタボード</button>
       <button class="tg" data-part="plate" aria-pressed="true">プレート</button>
-      <button class="tg" data-part="foam" aria-pressed="true">フォーム・ガスケット</button>
+      <button class="tg" data-part="bfoam" aria-pressed="true">ボトムフォーム</button>
+      <button class="tg" data-part="pfoam" aria-pressed="true">プレートフォーム</button>
+      <button class="tg" data-part="gasket" aria-pressed="true">ガスケット</button>
       <button class="tg" data-part="cables" aria-pressed="true">ケーブル</button>
       <button class="tg" data-part="switches" aria-pressed="true">スイッチ</button>
       <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button></div>
@@ -175,14 +177,14 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     tabgask:{color:0xb3473a,metalness:0.0,roughness:0.9},
     cables:{color:0xe0b040,metalness:0.1,roughness:0.6}
   };
-  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'foam',foam:'foam',tabgask:'foam',switches:'switches',cables:'cables'};
+  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask:'gasket',switches:'switches',cables:'cables'};
   const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
   const texLoader=new THREE.TextureLoader(), maxAniso=renderer.capabilities.getMaxAnisotropy();
   const LED=makeLed();
-  const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,foam:1,cables:1,switches:1,caps:1};
+  const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,bfoam:1,pfoam:1,gasket:1,cables:1,switches:1,caps:1};
 
   // ---------------------------------------------------------------- LEDs (SK6812MINI-E)
   // power: both halves (62 LEDs) hang on the master's USB (polyswitch 500 mA); the LEDs get 400 mA (docs/circuit.md)

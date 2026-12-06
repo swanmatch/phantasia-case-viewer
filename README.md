@@ -41,7 +41,7 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 | 指定 | 内容 |
 | --- | --- |
 | `hand=L` | 左手（既定は右手） |
-| `hide=acrylic,caps` | 隠す部品（`top` `bottom` `acrylic` `main` `touch` `conn` `plate` `foam` `cables` `switches` `caps`） |
+| `hide=acrylic,caps` | 隠す部品（`top` `bottom` `acrylic` `main` `touch` `conn` `plate` `bfoam`（ボトムフォーム） `pfoam`（プレートフォーム） `gasket`（ガスケット） `cables` `switches` `caps`） |
 | `explode=0.5` | 分解（0〜1） |
 | `cut=x` / `cutpos=0.4` | 断面（`x` 左右方向、`y` 前後方向、`z` 基板の Z 軸）と位置（0〜1） |
 | `art=0` | 基板のアートワークを貼らない |
