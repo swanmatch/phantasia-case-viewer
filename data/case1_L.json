@@ -1,14 +1,14 @@
 {
  "top": {
   "solids": 1,
-  "volume_cm3": 121.3,
+  "volume_cm3": 121.0,
   "bbox": [
    175.7,
    202.3,
    36.0
   ],
   "zmax": 42.2,
-  "mass_g": 328
+  "mass_g": 327
  },
  "bottom": {
   "solids": 1,
@@ -163,11 +163,11 @@
   },
   "plugs x top": {
    "overlap_mm3": 0,
-   "gap_mm": 2.77,
+   "gap_mm": 2.75,
    "at": [
-    80.5,
+    82.5,
     33.2,
-    6.9
+    6.2
    ]
   },
   "cables x bottom": {
