@@ -32,6 +32,8 @@ section{background:var(--sheet);border:1px solid var(--line);border-radius:6px;p
 section.fs{position:fixed;inset:0;z-index:100;border:0;border-radius:0;display:flex;flex-direction:column;
   padding:8px max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 section.fs .viewer{flex:1;height:auto;min-height:0}
+body.shot #stage>*:not(.viewer),body.shot .fsbtn,body.shot .vmsg{display:none}
+body.shot #stage{padding:0;gap:0}body.shot .viewer{border-radius:0}
 .viewer canvas{display:block;width:100%;height:100%;touch-action:none}
 .vmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-mono);font-size:13px;padding:16px;text-align:center}
 .vmsg[hidden]{display:none}
@@ -644,7 +646,33 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   ledFacts();
   loop();   // after everything above is defined, so the first frame can run the firmware
-  load('R');
+  // URL settings (for screenshots too): ?hand=L&hide=acrylic,caps&explode=0.5&cut=x&cutpos=0.4&art=0
+  //   &leds=on&ledmode=solid&color=7b5cff&level=60&room=0.1&az=20&el=-10&zoom=1.2&shot=1
+  // shot=1 draws the view alone over the whole window; <html data-ready="1"> once the parts are drawn
+  const Q=new URLSearchParams(location.search), num=(k,lo,hi)=>Q.has(k)&&isFinite(+Q.get(k))?Math.min(hi,Math.max(lo,+Q.get(k))):null;
+  const setRange=(id,v)=>{if(v!==null){$(id).value=v;$(id).dispatchEvent(new Event('input'));}};
+  if(Q.get('shot')==='1'){document.body.classList.add('shot');setFs(true);}
+  (Q.get('hide')||'').split(',').filter(k=>k in visible&&visible[k]).forEach(k=>document.querySelector('button[data-part="'+k+'"]').click());
+  if(Q.get('art')==='0') $('art').click();
+  if(['x','y','z'].includes(Q.get('cut'))) $('cut-'+Q.get('cut')).click();
+  setRange('explode',num('explode',0,1)); setRange('cutpos',num('cutpos',0,1));
+  if(Q.get('ledmode')==='solid') setLedMode('solid');
+  if(/^[0-9a-f]{6}$/i.test(Q.get('color')||'')) $('led-color').value='#'+Q.get('color');
+  setRange('led-level',num('level',0,100));
+  const h0=Q.get('hand')==='L'?'L':'R';
+  if(h0==='L') $('hand-L').click(); else load('R');
+  (async()=>{
+    while(!(cache[h0]&&bbox&&hand===h0&&msg.hidden)) await new Promise(r=>setTimeout(r,50));
+    if(Q.get('leds')==='on') ledBtn.click();
+    setRange('room',num('room',0,1));
+    const az=num('az',-180,180), el=num('el',-80,80), zoom=num('zoom',0.2,5);
+    if(az!==null||el!==null||zoom!==null){
+      const o=camera.position.clone().sub(controls.target), sp=new THREE.Spherical().setFromVector3(o);
+      sp.theta+=(az||0)*Math.PI/180; sp.phi=Math.min(Math.PI-0.05,Math.max(0.05,sp.phi-(el||0)*Math.PI/180)); sp.radius/=zoom||1;
+      camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp)); controls.update();
+    }
+    let n=0; const tick=()=>{if(++n<30) requestAnimationFrame(tick); else document.documentElement.dataset.ready='1';}; tick();
+  })();
 })();
 </script>
 </body>
