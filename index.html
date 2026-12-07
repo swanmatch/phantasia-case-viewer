@@ -245,7 +245,9 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     vec3 g=ledGlow(vLedW,vLedO,nW);
 #if LED_MODE==1
     g=pow(g,vec3(0.6));
-    gl_FragColor.rgb+=g; gl_FragColor.a=clamp(gl_FragColor.a+max(g.r,max(g.g,g.b)),0.0,1.0);
+    // in a lit room the slab is already near white: where the LEDs are strong their colour takes the place of that white
+    float m=clamp(max(g.r,max(g.g,g.b)),0.0,1.0);
+    gl_FragColor.rgb=gl_FragColor.rgb*(1.0-m)+g; gl_FragColor.a=clamp(gl_FragColor.a+max(g.r,max(g.g,g.b)),0.0,1.0);
 #else
     g=pow(g*(0.3+diffuseColor.rgb),vec3(0.6));
     gl_FragColor.rgb+=g;
@@ -573,17 +575,16 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   function room(){
     const f=+document.getElementById('room').value;
     hemi.intensity=0.75*f; d1.intensity=0.75*f; d2.intensity=0.3*f; bg();
+    if(bloom) bloom.threshold=0.72+0.6*f;   // the bloom takes only what is brighter than the lit room already makes the parts
   }
   const ledBtn=document.getElementById('led-on');
-  let roomTouched=false;
-  room();   // the room starts fully lit, with the LEDs off
+  room();
   ledBtn.addEventListener('click',()=>{
     const on=!LED.on(); press(ledBtn,on); LED.set(on);
-    if(on&&!roomTouched){document.getElementById('room').value=0.12;room();}   // first switch-on: dim the room to see the light
     LED.update(); ledFacts();
   });
   ['led-color','led-level'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{LED.update();ledFacts();}));
-  document.getElementById('room').addEventListener('input',()=>{roomTouched=true;room();});
+  document.getElementById('room').addEventListener('input',room);
   // ---------------------------------------------------------------- firmware controls
   const $=id=>document.getElementById(id), S=RGBM.st;
   const setLedMode=m=>{LED.setMode(m);press($('led-fw'),m==='fw');press($('led-solid'),m==='solid');

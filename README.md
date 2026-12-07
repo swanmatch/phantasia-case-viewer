@@ -45,7 +45,7 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 | `explode=0.5` | 分解（0〜1） |
 | `cut=x` / `cutpos=0.4` | 断面（`x` 左右方向、`y` 前後方向、`z` 基板の Z 軸）と位置（0〜1） |
 | `art=0` | 基板のアートワークを貼らない |
-| `leds=on` | LED を点灯（部屋は暗くなる） |
+| `leds=on` | LED を点灯 |
 | `ledmode=solid` / `color=7b5cff` / `level=60` | 全 LED 同じ色にする、その色と明るさ（%） |
 | `room=0.3` | 部屋の明るさ（0〜1） |
 | `front=1` / `fov=10` | 真正面（テントで回した前後方向）から見る（ケースの側面が縦に立つ）、画角（度。狭めると遠近が弱まる。大きさは保つ） |
