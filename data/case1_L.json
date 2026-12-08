@@ -74,6 +74,16 @@
    "corner_deg": 100.9
   }
  ],
+ "wedge_corner_cuts": [
+  {
+   "height": 22.5,
+   "lean_deg": 35.9
+  },
+  {
+   "height": 9.6,
+   "lean_deg": 32.6
+  }
+ ],
  "case_screws": [
   [
    198.0,
