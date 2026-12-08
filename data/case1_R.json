@@ -109,7 +109,7 @@
   "plate_1": 14.61,
   "plate_2": 14.61,
   "plate_narrow_0": 14.6,
-  "plate_narrow_1": 14.6,
+  "plate_narrow_1": null,
   "plate_narrow_2": 14.6,
   "pcb_bare": 9.2
  },
@@ -289,16 +289,16 @@
   },
   "cables x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 1.79,
+   "gap_mm": 1.78,
    "at": [
-    73.2,
+    73.3,
     79.8,
     4.4
    ]
   },
   "plugs x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 2.01,
+   "gap_mm": 1.96,
    "at": [
     79.1,
     87.9,
