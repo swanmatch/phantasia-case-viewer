@@ -289,20 +289,20 @@
   },
   "cables x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 1.78,
+   "gap_mm": 1.69,
    "at": [
     73.3,
-    79.8,
+    80.3,
     4.4
    ]
   },
   "plugs x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 1.96,
+   "gap_mm": 1.9,
    "at": [
-    79.1,
-    87.9,
-    4.2
+    80.9,
+    40.8,
+    6.0
    ]
   },
   "cables x switches": {
