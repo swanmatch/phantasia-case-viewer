@@ -1,14 +1,14 @@
 {
  "top": {
   "solids": 1,
-  "volume_cm3": 103.3,
+  "volume_cm3": 103.1,
   "bbox": [
    175.5,
    202.1,
    33.2
   ],
   "zmax": 42.3,
-  "mass_g": 279
+  "mass_g": 278
  },
  "bottom": {
   "solids": 1,
@@ -23,14 +23,14 @@
  },
  "acrylic": {
   "solids": 1,
-  "volume_cm3": 154.6,
+  "volume_cm3": 150.9,
   "bbox": [
    136.1,
    86.7,
-   29.6
+   29.0
   ],
   "zmax": 39.8,
-  "mass_g": 184
+  "mass_g": 180
  },
  "params": {
   "pitch": 3.0,
@@ -149,7 +149,7 @@
  ],
  "cable_length": {
   "6P": 49.1,
-  "4P": 85.0
+  "4P": 84.5
  },
  "cable_check": {
   "cables x top": {
@@ -221,7 +221,7 @@
    "at": [
     70.9,
     83.0,
-    18.2
+    17.7
    ]
   },
   "plugs x touch": {
@@ -230,7 +230,7 @@
    "at": [
     74.6,
     84.0,
-    18.5
+    18.0
    ]
   },
   "cables x touch_parts": {
@@ -239,7 +239,7 @@
    "at": [
     71.4,
     83.9,
-    17.4
+    16.9
    ]
   },
   "cables x conn": {
@@ -280,19 +280,19 @@
   },
   "plugs x plate": {
    "overlap_mm3": 0,
-   "gap_mm": 5.25,
+   "gap_mm": 3.88,
    "at": [
-    83.0,
-    33.2,
-    6.8
+    74.6,
+    84.0,
+    15.4
    ]
   },
   "cables x gasket": {
    "overlap_mm3": 0,
-   "gap_mm": 0.82,
+   "gap_mm": 1.79,
    "at": [
     73.2,
-    79.5,
+    79.8,
     4.4
    ]
   },
