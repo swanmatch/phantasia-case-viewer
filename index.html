@@ -34,6 +34,8 @@ section.fs{position:fixed;inset:0;z-index:100;border:0;border-radius:0;display:f
 section.fs .viewer{flex:1;height:auto;min-height:0}
 .viewcube{position:absolute;right:8px;bottom:8px;width:104px;height:104px;z-index:2}
 .viewcube canvas{cursor:pointer}
+.viewcube .rot{position:absolute;top:0;width:24px;height:24px;padding:0;font-size:15px;line-height:1;opacity:0.85}
+.viewcube .rot:hover{opacity:1}
 body.shot #stage>*:not(.viewer),body.shot .fsbtn,body.shot .vmsg,body.shot .viewcube{display:none}
 body.shot #stage{padding:0;gap:0}body.shot .viewer{border-radius:0}
 .viewer canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -180,10 +182,14 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     screws:{color:0xd2d5da,metalness:0.8,roughness:0.3},
     inserts:{color:0xc9a54a,metalness:0.8,roughness:0.35}
   };
-  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask:'gasket',switches:'switches',cables:'cables',
+  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask_low:'gasket',tabgask_up:'gasket',switches:'switches',cables:'cables',
     screws_case:'screws',screws_acrylic:'screws',screws_touch:'screws',screws_conn:'screws',inserts:'screws'};
-  const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94,
-    screws_case:0,screws_acrylic:64,screws_touch:78,screws_conn:8,inserts:94};   // each screw with the part it holds down
+  // lift along the deck's z (mm at full explode). The bottom foam goes with the bottom it is stuck to, the plate foam
+  // with the plate; the tab gaskets come apart from the case and the plate (the lower ones under the plate, the upper ones
+  // over it). Each screw comes out of its part the way it goes in (from below: down, from above: up), clear of its thread
+  const EXPLODE={cables:0,bottom:0,gasket:0,conn:8,conn_parts:8,pcb:20,pcb_parts:20,tabgask_low:30,foam:40,plate:40,
+    tabgask_up:50,switches:58,top:72,touch:86,touch_parts:86,caps:102,acrylic:102,inserts:102,
+    screws_case:-45,screws_conn:30,screws_acrylic:50,screws_touch:108};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={};
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
@@ -394,9 +400,9 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   function partOf(name,g){
     g.computeBoundingBox();
-    const base=MAT[name]||{color:0x888888};
+    const base=MAT[name.replace(/_(low|up)$/,'')]||{color:0x888888};
     const fm=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,side:THREE.FrontSide},base));
-    LED.attach(fm,name);
+    LED.attach(fm,name.replace(/_(low|up)$/,''));
     const front=new THREE.Mesh(g,fm);
     const back=new THREE.Mesh(g,capMaterial(base));
     const grp=new THREE.Group(); grp.add(back); grp.add(front);
@@ -459,9 +465,22 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       p.grp.add(mesh); p.geos.push(g); p.mats.push(m);
     });
   }
+  // the tab gaskets are one mesh: the lower layer under the plate's tabs, the upper one over them (split at the plate's
+  // middle, deck z; cad/heights.py)
+  const TABGASK_SPLIT=12.85;
+  function splitDeckZ(d,Rm,tz,zc){
+    const out=[{v:[],i:[],m:new Map()},{v:[],i:[],m:new Map()}], dz=j=>Rm[0][2]*d.v[3*j]+Rm[1][2]*d.v[3*j+1]+Rm[2][2]*(d.v[3*j+2]-tz);
+    for(let j=0;j<d.i.length;j+=3){
+      const t=[d.i[j],d.i[j+1],d.i[j+2]], o=out[(dz(t[0])+dz(t[1])+dz(t[2]))/3<zc?0:1];
+      t.forEach(k=>{if(!o.m.has(k)){o.m.set(k,o.v.length/3);o.v.push(d.v[3*k],d.v[3*k+1],d.v[3*k+2]);} o.i.push(o.m.get(k));});
+    }
+    return {tabgask_low:out[0],tabgask_up:out[1]};
+  }
   function build(data){
     Object.values(parts).forEach(p=>{scene.remove(p.grp);p.g.dispose();p.geos.forEach(g=>g.dispose());p.mats.forEach(m=>m.dispose());});
     parts={}; const box=new THREE.Box3(), c=cache[hand], Rm=deckRot(c.num,hand);
+    data=Object.assign({},data);
+    if(data.tabgask){Object.assign(data,splitDeckZ(data.tabgask,Rm,c.num.params.tz,TABGASK_SPLIT)); delete data.tabgask;}
     for(const k in data){const p=makePart(k,data[k]); parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);
       if(c.art&&ART[k]&&c.art.box[ART[k]]) addArt(p,k,data[k],c.art.box[ART[k]],c.art.tex[ART[k]],Rm,c.num.params.tz);}
     LED.setHand(cache[hand].leds,hand);
@@ -573,34 +592,42 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     LED.update();
     if(t>factsAt){ledFacts();factsAt=t+250;}
   }
-  // view cube: turns with the view; a click on a face looks along that axis, on a corner from that corner
+  // view cube: turns with the view. Each face is split 3 x 3: a click in the middle looks along that axis,
+  // on an edge's strip from between its two faces, in a corner from that corner
   // (viewer axes: x to the right of the case, y up, z to the front)
   const cube=(()=>{
-    const el=document.createElement('div'); el.className='viewcube'; el.title='面か角をクリックするとその方向から見る'; host.appendChild(el);
+    const el=document.createElement('div'); el.className='viewcube'; el.title='面・辺・頂点をクリックするとその方向から見る'; host.appendChild(el);
     const r=new THREE.WebGLRenderer({antialias:true,alpha:true});
     r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(104,104); el.appendChild(r.domElement);
     const sc=new THREE.Scene(), cam=new THREE.OrthographicCamera(-2.3,2.3,2.3,-2.3,0.1,20);
-    const face=l=>{const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
-      x.fillStyle='#fff'; x.fillRect(0,0,128,128); x.strokeStyle='#8e98a3'; x.lineWidth=6; x.strokeRect(3,3,122,122);
-      x.fillStyle='#2b3138'; x.font='700 54px "IBM Plex Sans JP","Hiragino Sans",sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+    const IN=0.6;                                     // the middle of a face: |x| < IN (the cube is 2 wide)
+    const face=l=>{const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), e=64*(1-IN);
+      x.fillStyle='#fff'; x.fillRect(0,0,128,128);
+      x.strokeStyle='#c3c9d0'; x.lineWidth=2; x.beginPath();
+      [e,128-e].forEach(v=>{x.moveTo(v,0);x.lineTo(v,128);x.moveTo(0,v);x.lineTo(128,v);}); x.stroke();
+      x.strokeStyle='#8e98a3'; x.lineWidth=6; x.strokeRect(3,3,122,122);
+      x.fillStyle='#2b3138'; x.font='700 50px "IBM Plex Sans JP","Hiragino Sans",sans-serif'; x.textAlign='center'; x.textBaseline='middle';
       x.fillText(l,64,68); return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:0xdde1e6});};
     const box=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),['右','左','上','下','前','後'].map(face)); sc.add(box);   // +x -x +y -y +z -z
-    const targets=[box], cg=new THREE.SphereGeometry(0.24,12,8);
-    for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){
-      const m=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0x8e98a3})); m.position.set(x,y,z);
-      m.userData.dir=new THREE.Vector3(x,y,z).normalize(); sc.add(m); targets.push(m);}
+    const mark=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0x3b6fa8,transparent:true,opacity:0.55,depthWrite:false}));
+    mark.visible=false; sc.add(mark);
     const AX=[[1,0,0,0xd9534f],[0,1,0,0x5cb85c],[0,0,1,0x4a7fd4]];   // x red, y green, z blue, from the left-bottom-back corner
     AX.forEach(([x,y,z,c])=>sc.add(new THREE.ArrowHelper(new THREE.Vector3(x,y,z),new THREE.Vector3(-1.25,-1.25,-1.25),3.1,c,0.35,0.2)));
     const ray=new THREE.Raycaster(), p=new THREE.Vector2();
+    // the zone under the pointer: per axis -1, 0 or 1 (0 = the middle third)
     const hit=e=>{const b=r.domElement.getBoundingClientRect(); p.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
-      ray.setFromCamera(p,cam); const h=ray.intersectObjects(targets,false)[0]; if(!h)return null;
-      return h.object===box?{mat:box.material[h.face.materialIndex],dir:h.face.normal.clone()}:{mat:h.object.material,dir:h.object.userData.dir};};
-    let lit=null;
-    const light=h=>{if(lit)lit.color.setHex(lit.map?0xdde1e6:0x8e98a3);
-      lit=h&&h.mat; if(lit)lit.color.setHex(lit.map?0xffffff:0x3b6fa8);};
-    r.domElement.addEventListener('pointermove',e=>light(hit(e)));
-    r.domElement.addEventListener('pointerleave',()=>light(null));
-    r.domElement.addEventListener('click',e=>{const h=hit(e); if(h) viewFrom(h.dir);});
+      ray.setFromCamera(p,cam); const h=ray.intersectObject(box,false)[0]; if(!h)return null;
+      return h.point.toArray().map(v=>Math.abs(v)>IN?Math.sign(v):0);};
+    const show=z=>{mark.visible=!!z; if(!z)return;
+      mark.scale.fromArray(z.map(v=>v?1-IN+0.03:2*IN)); mark.position.fromArray(z.map(v=>v*(1+IN+0.03)/2));};
+    r.domElement.addEventListener('pointermove',e=>show(hit(e)));
+    r.domElement.addEventListener('pointerleave',()=>show(null));
+    r.domElement.addEventListener('click',e=>{const z=hit(e); if(z) viewFrom(new THREE.Vector3(...z));});
+    // 90 degrees about the vertical axis (seen from straight above or below: the view turns in its own plane)
+    [['↺','左に 90° 回す',-1,'left:0'],['↻','右に 90° 回す',1,'right:0']].forEach(([t,tip,sg,pos])=>{
+      const b=document.createElement('button'); b.className='tg rot'; b.textContent=t; b.title=tip; b.setAttribute('aria-label',tip);
+      b.style.cssText=pos; b.addEventListener('click',()=>turnBy(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),sg*Math.PI/2)));
+      el.appendChild(b);});
     return {render(){
       cam.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(8);
       cam.up.copy(camera.up); cam.lookAt(0,0,0); r.render(sc,cam);}};
@@ -610,8 +637,14 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   function viewFrom(dir){
     const d=dir.clone().normalize();
     if(Math.abs(d.y)>0.999){d.z=1e-3; d.normalize();}                   // straight down/up: the front at the bottom/top
+    if(turn) turning(Infinity);
+    const off=camera.position.clone().sub(controls.target).normalize();
+    turnBy(new THREE.Quaternion().setFromUnitVectors(off,d));
+  }
+  function turnBy(q){
+    if(turn) turning(Infinity);                                            // finish a turn still running first
     const off=camera.position.clone().sub(controls.target);
-    turn={from:off.clone().normalize(),q:new THREE.Quaternion().setFromUnitVectors(off.clone().normalize(),d),r:off.length(),t0:performance.now()};
+    turn={from:off.clone().normalize(),q,r:off.length(),t0:performance.now()};
   }
   function turning(t){
     if(!turn)return;
