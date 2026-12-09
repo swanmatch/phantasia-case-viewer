@@ -32,7 +32,9 @@ section{background:var(--sheet);border:1px solid var(--line);border-radius:6px;p
 section.fs{position:fixed;inset:0;z-index:100;border:0;border-radius:0;display:flex;flex-direction:column;
   padding:8px max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
 section.fs .viewer{flex:1;height:auto;min-height:0}
-body.shot #stage>*:not(.viewer),body.shot .fsbtn,body.shot .vmsg{display:none}
+.viewcube{position:absolute;right:8px;bottom:8px;width:104px;height:104px;z-index:2}
+.viewcube canvas{cursor:pointer}
+body.shot #stage>*:not(.viewer),body.shot .fsbtn,body.shot .vmsg,body.shot .viewcube{display:none}
 body.shot #stage{padding:0;gap:0}body.shot .viewer{border-radius:0}
 .viewer canvas{display:block;width:100%;height:100%;touch-action:none}
 .vmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-mono);font-size:13px;padding:16px;text-align:center}
@@ -80,9 +82,8 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
       <button class="tg" data-part="gasket" aria-pressed="true">ガスケット</button>
       <button class="tg" data-part="cables" aria-pressed="true">ケーブル</button>
       <button class="tg" data-part="switches" aria-pressed="true">スイッチ</button>
-      <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button></div>
-    <div class="group" role="group" aria-label="基板の柄"><span class="lbl">基板</span>
-      <button class="tg" id="art" aria-pressed="true">アートワーク</button></div>
+      <button class="tg" data-part="caps" aria-pressed="true">キーキャップ</button>
+      <button class="tg" data-part="screws" aria-pressed="true">ネジ</button></div>
   </div>
   <div class="controls">
     <label class="group" for="explode"><span class="lbl">分解</span><input id="explode" type="range" min="0" max="1" step="0.01" value="0"></label>
@@ -175,16 +176,20 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     conn_parts:{color:0xc9ccd1,metalness:0.6,roughness:0.35},
     foam:{color:0x6f7176,metalness:0.0,roughness:0.95},
     tabgask:{color:0x6f7176,metalness:0.0,roughness:0.9},
-    cables:{color:0xf0f0ee,metalness:0.1,roughness:0.6}
+    cables:{color:0xf0f0ee,metalness:0.1,roughness:0.6},
+    screws:{color:0xd2d5da,metalness:0.8,roughness:0.3},
+    inserts:{color:0xc9a54a,metalness:0.8,roughness:0.35}
   };
-  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask:'gasket',switches:'switches',cables:'cables'};
-  const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94};
+  const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask:'gasket',switches:'switches',cables:'cables',
+    screws_case:'screws',screws_acrylic:'screws',screws_touch:'screws',screws_conn:'screws',inserts:'screws'};
+  const EXPLODE={cables:0,bottom:0,gasket:8,conn:8,conn_parts:8,pcb:20,pcb_parts:20,foam:27,tabgask:36,plate:36,switches:50,top:64,touch:78,touch_parts:78,caps:94,acrylic:94,
+    screws_case:0,screws_acrylic:64,screws_touch:78,screws_conn:8,inserts:94};   // each screw with the part it holds down
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
-  let cutMode='none', hand='R', parts={}, bbox=null, cache={}, showArt=true;
+  let cutMode='none', hand='R', parts={}, bbox=null, cache={};
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
   const texLoader=new THREE.TextureLoader(), maxAniso=renderer.capabilities.getMaxAnisotropy();
   const LED=makeLed();
-  const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,bfoam:1,pfoam:1,gasket:1,cables:1,switches:1,caps:1};
+  const visible={top:1,bottom:1,acrylic:1,main:1,touch:1,conn:1,plate:1,bfoam:1,pfoam:1,gasket:1,cables:1,switches:1,caps:1,screws:1};
 
   // ---------------------------------------------------------------- LEDs (SK6812MINI-E)
   // power: both halves (62 LEDs) hang on the master's USB (polyswitch 500 mA); the LEDs get 400 mA (docs/circuit.md)
@@ -361,7 +366,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       });
       dots.visible=on&&!!visible.main;
     }
-    return {attach,setHand,place,update,state,fwCurrent,keyAt,dir:()=>U.uLedDir.value,
+    return {attach,setHand,place,update,state,fwCurrent,keyAt,dir:()=>U.uLedDir.value,toView:()=>deckToView,
       on:()=>on, set:v=>{on=v;update();}, mode:()=>mode, setMode:m=>{mode=m;update();}};
   }
 
@@ -385,6 +390,9 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     for(let i=0;i<d.v.length;i+=3){v[i]=d.v[i];v[i+1]=d.v[i+2];v[i+2]=-d.v[i+1];}   // desk frame (z up) -> y up
     g.setAttribute('position',new THREE.BufferAttribute(v,3));
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(d.i),1));
+    return partOf(name,g);
+  }
+  function partOf(name,g){
     g.computeBoundingBox();
     const base=MAT[name]||{color:0x888888};
     const fm=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,side:THREE.FrontSide},base));
@@ -394,6 +402,27 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     const grp=new THREE.Group(); grp.add(back); grp.add(front);
     if(base.transparent) grp.renderOrder=10;   // draw the acrylic after the opaque parts
     return {grp,g,mats:[front.material,back.material],geos:[]};
+  }
+  // screws (M2 x 8, pan head dk 4.0 k 1.6) and the acrylic's heat-set inserts (OD 3.6), turned about their axis.
+  // Profiles: radius, height from the seat (the head on the + side)
+  const SCREW=[[0,-8],[0.85,-8],[1,-7.85],[1,0],[2,0],[2,1],[1.6,1.6],[0,1.6]];
+  function turned(name,prof,pts,z,up){
+    const toView=LED.toView(), axis=LED.dir().clone().multiplyScalar(up), Y=new THREE.Vector3(0,1,0);
+    const rot=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y,axis)), pos=[], idx=[];
+    pts.forEach(([x,y])=>{
+      const g=new THREE.LatheGeometry(prof.map(([r,h])=>new THREE.Vector2(r,h)),24);
+      g.applyMatrix4(rot); g.translate(...new THREE.Vector3(x,y,z).applyMatrix4(toView).toArray());
+      const o=pos.length/3; pos.push(...g.attributes.position.array); g.index.array.forEach(i=>idx.push(i+o)); g.dispose();
+    });
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx);
+    return partOf(name.startsWith('screws')?'screws':name,g);
+  }
+  function addScrews(d,box){
+    const add=(k,p)=>{parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);};
+    for(const k in d.screws){const s=d.screws[k]; add('screws_'+k,turned('screws_'+k,SCREW,s.pts,s.seat,-s.up));}
+    const [z0,z1]=d.inserts.z, h=z1-z0;
+    add('inserts',turned('inserts',[[1,0],[1.8,0],[1.8,h],[1,h],[1,0]],d.inserts.pts,z0,1));
   }
   // board artwork: the flat faces of a board body get UVs from KiCad x, y (desk -> deck frame: R^T (p - tz), deck y = -KiCad y)
   // and are drawn just above the plain board with the images from artwork.py (the bottom one is seen from below: mirrored)
@@ -426,7 +455,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
       const m=new THREE.MeshStandardMaterial({map:tex[s],metalness:0.15,roughness:0.55,
         polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
       LED.attach(m,name);
-      const mesh=new THREE.Mesh(g,m); mesh.userData.art=true;
+      const mesh=new THREE.Mesh(g,m);
       p.grp.add(mesh); p.geos.push(g); p.mats.push(m);
     });
   }
@@ -436,6 +465,7 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     for(const k in data){const p=makePart(k,data[k]); parts[k]=p; scene.add(p.grp); box.union(p.g.boundingBox);
       if(c.art&&ART[k]&&c.art.box[ART[k]]) addArt(p,k,data[k],c.art.box[ART[k]],c.art.tex[ART[k]],Rm,c.num.params.tz);}
     LED.setHand(cache[hand].leds,hand);
+    addScrews(cache[hand].leds,box);
     bbox=box; applyState(); frame();
   }
   // fit the visible parts as they stand now (exploded or not)
@@ -469,7 +499,6 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     }
     for(const k in parts){
       const p=parts[k]; p.grp.visible=!!visible[GROUP[k]];
-      p.grp.children.forEach(m=>{if(m.userData.art)m.visible=showArt;});
       p.mats.forEach(m=>{m.clippingPlanes=cutMode==='none'?[]:[clip];m.needsUpdate=true;});
     }
     LED.place(dir.clone().multiplyScalar(EXPLODE.pcb*ex), !!visible.main, cutMode==='none'?[]:[clip]);
@@ -544,21 +573,69 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
     LED.update();
     if(t>factsAt){ledFacts();factsAt=t+250;}
   }
-  function loop(t){requestAnimationFrame(loop);controls.update();
+  // view cube: turns with the view; a click on a face looks along that axis, on a corner from that corner
+  // (viewer axes: x to the right of the case, y up, z to the front)
+  const cube=(()=>{
+    const el=document.createElement('div'); el.className='viewcube'; el.title='面か角をクリックするとその方向から見る'; host.appendChild(el);
+    const r=new THREE.WebGLRenderer({antialias:true,alpha:true});
+    r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.setSize(104,104); el.appendChild(r.domElement);
+    const sc=new THREE.Scene(), cam=new THREE.OrthographicCamera(-2.3,2.3,2.3,-2.3,0.1,20);
+    const face=l=>{const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+      x.fillStyle='#fff'; x.fillRect(0,0,128,128); x.strokeStyle='#8e98a3'; x.lineWidth=6; x.strokeRect(3,3,122,122);
+      x.fillStyle='#2b3138'; x.font='700 54px "IBM Plex Sans JP","Hiragino Sans",sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+      x.fillText(l,64,68); return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),color:0xdde1e6});};
+    const box=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),['右','左','上','下','前','後'].map(face)); sc.add(box);   // +x -x +y -y +z -z
+    const targets=[box], cg=new THREE.SphereGeometry(0.24,12,8);
+    for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){
+      const m=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0x8e98a3})); m.position.set(x,y,z);
+      m.userData.dir=new THREE.Vector3(x,y,z).normalize(); sc.add(m); targets.push(m);}
+    const AX=[[1,0,0,0xd9534f],[0,1,0,0x5cb85c],[0,0,1,0x4a7fd4]];   // x red, y green, z blue, from the left-bottom-back corner
+    AX.forEach(([x,y,z,c])=>sc.add(new THREE.ArrowHelper(new THREE.Vector3(x,y,z),new THREE.Vector3(-1.25,-1.25,-1.25),3.1,c,0.35,0.2)));
+    const ray=new THREE.Raycaster(), p=new THREE.Vector2();
+    const hit=e=>{const b=r.domElement.getBoundingClientRect(); p.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);
+      ray.setFromCamera(p,cam); const h=ray.intersectObjects(targets,false)[0]; if(!h)return null;
+      return h.object===box?{mat:box.material[h.face.materialIndex],dir:h.face.normal.clone()}:{mat:h.object.material,dir:h.object.userData.dir};};
+    let lit=null;
+    const light=h=>{if(lit)lit.color.setHex(lit.map?0xdde1e6:0x8e98a3);
+      lit=h&&h.mat; if(lit)lit.color.setHex(lit.map?0xffffff:0x3b6fa8);};
+    r.domElement.addEventListener('pointermove',e=>light(hit(e)));
+    r.domElement.addEventListener('pointerleave',()=>light(null));
+    r.domElement.addEventListener('click',e=>{const h=hit(e); if(h) viewFrom(h.dir);});
+    return {render(){
+      cam.position.copy(camera.position).sub(controls.target).normalize().multiplyScalar(8);
+      cam.up.copy(camera.up); cam.lookAt(0,0,0); r.render(sc,cam);}};
+  })();
+  // turn the camera about the target onto a direction (the same distance), over 0.4 s
+  let turn=null;
+  function viewFrom(dir){
+    const d=dir.clone().normalize();
+    if(Math.abs(d.y)>0.999){d.z=1e-3; d.normalize();}                   // straight down/up: the front at the bottom/top
+    const off=camera.position.clone().sub(controls.target);
+    turn={from:off.clone().normalize(),q:new THREE.Quaternion().setFromUnitVectors(off.clone().normalize(),d),r:off.length(),t0:performance.now()};
+  }
+  function turning(t){
+    if(!turn)return;
+    const k=Math.min(1,(t-turn.t0)/400), e=k*k*(3-2*k);
+    const v=turn.from.clone().applyQuaternion(new THREE.Quaternion().slerp(turn.q,e));
+    camera.position.copy(controls.target).addScaledVector(v,turn.r);
+    if(k>=1)turn=null;
+  }
+  function loop(t){requestAnimationFrame(loop);
     t=t||performance.now();
+    turning(t); controls.update();
     if(LED.on()&&LED.mode()==='fw') runFirmware(t);
     lastT=t;
     if(cutMode!=='none'){                                   // section faces face out of the cut, towards the camera
       CAPN.value.copy(clip.normal).negate().transformDirection(camera.matrixWorldInverse);
       if(CAPN.value.z<0) CAPN.value.negate();
     }
-    if(post&&LED.on()) post.render(); else renderer.render(scene,camera);}
+    if(post&&LED.on()) post.render(); else renderer.render(scene,camera);
+    cube.render();}
 
   const press=(el,on)=>el.setAttribute('aria-pressed',on?'true':'false');
   ['R','L'].forEach(h=>document.getElementById('hand-'+h).addEventListener('click',()=>{press(document.getElementById('hand-R'),h==='R');press(document.getElementById('hand-L'),h==='L');load(h);}));
   document.querySelectorAll('button[data-part]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.part;visible[k]=!visible[k];press(b,visible[k]);applyState();}));
   [['none','cut-none'],['x','cut-x'],['y','cut-y'],['z','cut-z']].forEach(([m,id])=>document.getElementById(id).addEventListener('click',()=>{cutMode=m;['cut-none','cut-x','cut-y','cut-z'].forEach(i=>press(document.getElementById(i),i===id));applyState();}));
-  document.getElementById('art').addEventListener('click',e=>{showArt=!showArt;press(e.currentTarget,showArt);applyState();});
   document.getElementById('explode').addEventListener('input',applyState);
   document.getElementById('cutpos').addEventListener('input',applyState);
   document.getElementById('reset').addEventListener('click',()=>{if(bbox)frame();});
@@ -649,14 +726,13 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   }
   ledFacts();
   loop();   // after everything above is defined, so the first frame can run the firmware
-  // URL settings (for screenshots too): ?hand=L&hide=acrylic,caps&explode=0.5&cut=x&cutpos=0.4&art=0
+  // URL settings (for screenshots too): ?hand=L&hide=acrylic,caps&explode=0.5&cut=x&cutpos=0.4
   //   &leds=on&ledmode=solid&color=7b5cff&level=60&room=0.1&front=1&fov=10&az=20&el=-10&zoom=1.2&shot=1
   // shot=1 draws the view alone over the whole window; <html data-ready="1"> once the parts are drawn
   const Q=new URLSearchParams(location.search), num=(k,lo,hi)=>Q.has(k)&&isFinite(+Q.get(k))?Math.min(hi,Math.max(lo,+Q.get(k))):null;
   const setRange=(id,v)=>{if(v!==null){$(id).value=v;$(id).dispatchEvent(new Event('input'));}};
   if(Q.get('shot')==='1'){document.body.classList.add('shot');setFs(true);}
   (Q.get('hide')||'').split(',').filter(k=>k in visible&&visible[k]).forEach(k=>document.querySelector('button[data-part="'+k+'"]').click());
-  if(Q.get('art')==='0') $('art').click();
   if(['x','y','z'].includes(Q.get('cut'))) $('cut-'+Q.get('cut')).click();
   setRange('explode',num('explode',0,1)); setRange('cutpos',num('cutpos',0,1));
   if(Q.get('ledmode')==='solid') setLedMode('solid');

@@ -3,6 +3,8 @@
 SilverBullet Phantasia のケース v1.2 を、ブラウザで回して見るためのページです（GitHub Pages）。
 
 - 左右の切り替え、部品ごとの表示切り替え、分解（基板の Z 軸方向）、断面（左右方向・前後方向・基板の Z 軸、位置はスライダー）
+- ネジ（M2×8、片手 16 本：ケース 7・アクリル 5・タッチ PCB 3・コネクタボード 1）とアクリルの熱圧入インサート。分解すると、それぞれ留める部品と一緒に動く
+- 右下のキューブで視点を切り替える。面をクリックするとその軸の方向から、角をクリックすると斜めから見る（矢印は赤が左右、緑が上、青が前）
 - 断面の切り口は面で塗る（メッシュは閉じているので、切り口から見える裏面を切断面の向きで照らしている）
 - LED（SK6812MINI-E、片手 31 個）の点灯プレビュー。光り方は 2 通り
   - ファームウェア：qmk_firmware の `silverbullet/phantasia` ブランチ（`keyboards/silverbullet_phantasia`）の RGB Matrix を `rgb_matrix.js` に移植したもの。エフェクト・HSV・速度・パームレスト部のモード（`rest_mode_t`）を切り替えられ、キーキャップのクリックか手元のキーボードで打鍵を入れられる。左右 62 個のいまの電流も表示する
@@ -32,7 +34,7 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 
 部品モデルを外したコピーを `kicad-cli pcb render` で真上・真下から撮り、基板の外形で切り抜いた画像です。ビューアは基板メッシュの表裏の面に、KiCad 座標で貼ります（`data/art.json` が無ければ単色のまま）。
 
-`update.py` は `3dmodels/case1_mesh{,_L}.json` と `3dmodels/case1{,_L}.json` を `data/` にコピーします（座標は 0.01 mm に丸め、同じ頂点はまとめる）。LED の位置・トラス穴・キー枠は `cad/layout{,_L}.json` から `data/leds_{R,L}.json` に書き出します（基板座標。机の姿勢への変換は `case1` の pitch・tent・tz を使ってビューアで行う）。
+`update.py` は `3dmodels/case1_mesh{,_L}.json` と `3dmodels/case1{,_L}.json` を `data/` にコピーします（座標は 0.01 mm に丸め、同じ頂点はまとめる）。LED の位置・トラス穴・キー枠・ネジの位置は `cad/layout{,_L}.json`・`case1{,_L}.json`・`cad/gen6.py` から `data/leds_{R,L}.json` に書き出します（基板座標。机の姿勢への変換は `case1` の pitch・tent・tz を使ってビューアで行う）。
 
 ## URL の指定
 
@@ -41,10 +43,9 @@ python3 artwork.py   # -> data/art/{main,touch,conn}_{top,bot}_{R,L}.jpg, data/a
 | 指定 | 内容 |
 | --- | --- |
 | `hand=L` | 左手（既定は右手） |
-| `hide=acrylic,caps` | 隠す部品（`top` `bottom` `acrylic` `main` `touch` `conn` `plate` `bfoam`（ボトムフォーム） `pfoam`（プレートフォーム） `gasket`（ガスケット） `cables` `switches` `caps`） |
+| `hide=acrylic,caps` | 隠す部品（`top` `bottom` `acrylic` `main` `touch` `conn` `plate` `bfoam`（ボトムフォーム） `pfoam`（プレートフォーム） `gasket`（ガスケット） `cables` `switches` `caps` `screws`（ネジとインサート）） |
 | `explode=0.5` | 分解（0〜1） |
 | `cut=x` / `cutpos=0.4` | 断面（`x` 左右方向、`y` 前後方向、`z` 基板の Z 軸）と位置（0〜1） |
-| `art=0` | 基板のアートワークを貼らない |
 | `leds=on` | LED を点灯 |
 | `ledmode=solid` / `color=7b5cff` / `level=60` | 全 LED 同じ色にする、その色と明るさ（%） |
 | `room=0.3` | 部屋の明るさ（0〜1） |
