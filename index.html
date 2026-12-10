@@ -184,13 +184,13 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
   };
   const GROUP={top:'top',bottom:'bottom',acrylic:'acrylic',caps:'caps',pcb:'main',pcb_parts:'main',touch:'touch',touch_parts:'touch',conn:'conn',conn_parts:'conn',plate:'plate',gasket:'bfoam',foam:'pfoam',tabgask_low:'gasket',tabgask_up:'gasket',switches:'switches',cables:'cables',
     screws_case:'screws',screws_acrylic:'screws',screws_touch:'screws',screws_conn:'screws',inserts:'screws'};
-  // lift along the deck's z (mm at full explode). The bottom foam goes with the bottom it is stuck to, the plate foam
-  // with the plate; the tab gaskets come apart from the case and the plate (the lower ones under the plate, the upper ones
+  // lift along the deck's z (mm at full explode). Everything comes off the bottom, the bottom foam clear of its walls;
+  // the plate foam goes with the plate; the tab gaskets come apart from the case and the plate (the lower ones under the plate, the upper ones
   // over it). The switches come out above the top case, the touch board and its screws, the caps above the switches.
   // Each screw comes out of its part the way it goes in (from below: down, from above: up), clear of its thread
-  const EXPLODE={cables:0,bottom:0,gasket:0,conn:8,conn_parts:8,pcb:20,pcb_parts:20,tabgask_low:30,foam:40,plate:40,
-    tabgask_up:50,top:72,touch:86,touch_parts:86,acrylic:102,inserts:102,switches:130,caps:166,
-    screws_case:-45,screws_conn:30,screws_acrylic:50,screws_touch:108};
+  const EXPLODE={bottom:0,cables:12,gasket:12,conn:20,conn_parts:20,pcb:32,pcb_parts:32,tabgask_low:42,foam:52,plate:52,
+    tabgask_up:62,top:84,touch:98,touch_parts:98,acrylic:114,inserts:114,switches:142,caps:158,
+    screws_case:-45,screws_conn:42,screws_acrylic:62,screws_touch:120};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={};
   const ART={pcb:'main',touch:'touch',conn:'conn'};                     // mesh part -> artwork image (artwork.py)
