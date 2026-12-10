@@ -186,9 +186,10 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);background:var(-
     screws_case:'screws',screws_acrylic:'screws',screws_touch:'screws',screws_conn:'screws',inserts:'screws'};
   // lift along the deck's z (mm at full explode). The bottom foam goes with the bottom it is stuck to, the plate foam
   // with the plate; the tab gaskets come apart from the case and the plate (the lower ones under the plate, the upper ones
-  // over it). Each screw comes out of its part the way it goes in (from below: down, from above: up), clear of its thread
+  // over it). The switches come out above the top case, the touch board and its screws, the caps above the switches.
+  // Each screw comes out of its part the way it goes in (from below: down, from above: up), clear of its thread
   const EXPLODE={cables:0,bottom:0,gasket:0,conn:8,conn_parts:8,pcb:20,pcb_parts:20,tabgask_low:30,foam:40,plate:40,
-    tabgask_up:50,switches:58,top:72,touch:86,touch_parts:86,caps:102,acrylic:102,inserts:102,
+    tabgask_up:50,top:72,touch:86,touch_parts:86,acrylic:102,inserts:102,switches:130,caps:166,
     screws_case:-45,screws_conn:30,screws_acrylic:50,screws_touch:108};
   const clip=new THREE.Plane(new THREE.Vector3(1,0,0),0);
   let cutMode='none', hand='R', parts={}, bbox=null, cache={};
