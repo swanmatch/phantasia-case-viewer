@@ -570,8 +570,11 @@ vec3 ledGlow(vec3 pW, vec3 pO, vec3 n){
   // bloom (only while the LEDs are on); without the postprocessing scripts the glow is drawn without it
   if(THREE.EffectComposer&&THREE.RenderPass&&THREE.UnrealBloomPass){
     try{
-      const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
-      const rt=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,{format:THREE.RGBAFormat}):undefined;
+      // with a stencil buffer the target's depth is 24 bit (16 bit without): each part's front and section faces
+      // share their triangles, and at 16 bit the section faces come through the front
+      const sz=renderer.getDrawingBufferSize(new THREE.Vector2()), opt={format:THREE.RGBAFormat,stencilBuffer:true};
+      const rt=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,opt)
+        :new THREE.WebGLRenderTarget(sz.x,sz.y,Object.assign({minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter},opt));
       post=new THREE.EffectComposer(renderer,rt);
       post.addPass(new THREE.RenderPass(scene,camera));
       bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),0.55,0.5,0.72); post.addPass(bloom);
