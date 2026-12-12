@@ -181,11 +181,11 @@
   },
   "plugs x bottom": {
    "overlap_mm3": 0,
-   "gap_mm": 0.56,
+   "gap_mm": 1.25,
    "at": [
     80.5,
-    33.2,
-    4.2
+    40.7,
+    4.3
    ]
   },
   "cables x pcb": {
